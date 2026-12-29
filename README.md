@@ -229,6 +229,81 @@ fn main() -> amlgraph_core::Result<()> {
 
 ---
 
+## Foreign-Language Wrappers (Python, R & Stata)
+
+Zero-extra-crate wrappers in [`wrappers/`](wrappers/) call the compiled `amlgraph` binary directly via automatic temporary CSV/JSON marshaling (or zero-copy file paths) so Economics and Finance researchers can run the pure-Rust engine from Python, R, or Stata without FFI toolchains or extra package installs. All three wrappers resolve the binary automatically from an explicit `binary` argument, `AMLGRAPH_BIN`, `CARGO_TARGET_DIR/{release,debug}/amlgraph`, workspace `target/{release,debug}/amlgraph`, or `PATH`.
+
+### Python ([`wrappers/python/amlgraph_py.py`](wrappers/python/amlgraph_py.py))
+
+Requires only the Python standard library and `numpy` (`pandas` DataFrames are supported via duck typing without importing `pandas`). Exposes `estimate`, `benford`, `structuring`, `motifs`, `pagerank`, `ppr`, `iforest`, `pipeline`, `version`, and `AmlGraphClient`, returning typed dataclasses with `np.ndarray` score vectors.
+
+```python
+import sys
+sys.path.insert(0, "wrappers/python")
+import numpy as np
+import amlgraph_py as ag
+
+# Full estimator suite on a CSV path, pandas DataFrame, or dict of columns
+est = ag.estimate("benchmarks/data/parity.csv", trees=200, threads=8, full_vectors=True)
+print(est.benford.first_digit.mad, est.structuring.fan_in_count, est.motifs.topological_total_cycles)
+pr_scores: np.ndarray = est.pagerank.scores      # shape (V,), float64
+anom_scores: np.ndarray = est.iforest.scores     # shape (V,), float64
+
+# Direct Isolation Forest on any 2D NumPy feature matrix (original row order preserved)
+X = np.random.default_rng(7).normal(size=(500, 4))
+ifr = ag.iforest(X, trees=200, subsample=256, seed=42)
+flagged_mask: np.ndarray = ifr.flagged           # shape (500,), bool
+```
+
+Run the embedded doctest suite and example:
+
+```bash
+PYTHONPATH=wrappers/python python3 -m doctest -v wrappers/python/amlgraph_py.py
+python3 wrappers/python/amlgraph_py.py
+```
+
+### R ([`wrappers/r/amlgraph.R`](wrappers/r/amlgraph.R))
+
+Marshals `data.frame`, `data.table`, `matrix`, and numeric vector inputs via `data.table::fwrite` (or accepts a CSV path directly) and returns tidy R lists and `data.frame`s (`amlgraph_estimate` / `amlgraph`, `amlgraph_benford`, `amlgraph_structuring`, `amlgraph_motifs`, `amlgraph_pagerank`, `amlgraph_ppr`, `amlgraph_iforest`, `amlgraph_pipeline`). Uses `jsonlite::fromJSON` when available and falls back to an embedded base-R RFC-8259 parser otherwise.
+
+```r
+source("wrappers/r/amlgraph.R")
+
+# Full AML suite returning tidy data.frames + unified account-level table
+est <- amlgraph_estimate("benchmarks/data/parity.csv", trees = 200L, threads = 8L, full_vectors = TRUE)
+print(est)
+head(est$accounts)        # account, vertex, pagerank, ppr, anomaly_score, flagged
+est$benford$summary       # D1, D2, D12 chi2, p-value, MAD, conformity
+
+# In-memory data.table / matrix scoring (row-aligned for regression merge)
+dt <- data.table::fread("benchmarks/data/parity.csv")
+pr <- amlgraph_pagerank(dt, damping = 0.85)
+ifr <- amlgraph_iforest(matrix(rnorm(400), ncol = 4), trees = 200L, seed = 42)
+```
+
+### Stata ([`wrappers/stata/amlgraph.ado`](wrappers/stata/amlgraph.ado))
+
+Pure built-in Stata 16+ / Mata `.ado` command (zero SSC packages). Marshals active dataset variables via `export delimited` to a temporary CSV (or reads an existing CSV via `using()`), invokes `amlgraph` through `shell`, parses RFC-8259 JSON in Mata, and stores scalars, macros, and top-score matrices in **both** `e()` and `r()` (plus optional `generate(varname)` for row-level Isolation Forest scores).
+
+```stata
+adopath ++ "wrappers/stata"
+
+* 1. Zero-copy full AML suite directly on a CSV file
+amlgraph, using("benchmarks/data/parity.csv") trees(200) threads(8)
+display "D1 MAD = " e(benford_d1_mad) " | fan-in = " r(fan_in_count) " | cycles = " e(total_cycles)
+
+* 2. Active Stata dataset subcommands (Benford, PageRank, PPR, Structuring, Motifs)
+import delimited "benchmarks/data/parity.csv", clear varnames(1)
+amlgraph amount, subcmd(benford)
+amlgraph src dst amount timestamp, subcmd(pagerank) damping(0.85) top(10)
+matrix list e(top_scores)
+
+* 3. Isolation Forest writing anomaly scores back into a new Stata variable
+amlgraph total_assets total_deposits total_equity, subcmd(iforest) trees(200) generate(anom_score)
+```
+
+---
+
 ## Numerical Parity & Local Verification
 
 Parity targets: $\le 10^{-10}$ on PageRank/PPR, exact integer parity on structuring and motif counts, and $\le 10^{-10}$ on Benford $\chi^2$/MAD.
@@ -295,6 +370,10 @@ amlgraph-rs/
 ├── crates/
 │   ├── amlgraph-core/         # Pure base Rust core library ([dependencies] empty)
 │   └── amlgraph-cli/          # Zero-dependency CLI binary (depends only on amlgraph-core)
+├── wrappers/
+│   ├── python/amlgraph_py.py  # Python + NumPy wrapper with automatic CSV/JSON marshaling
+│   ├── r/amlgraph.R           # R + data.table::fwrite wrapper returning tidy lists/data.frames
+│   └── stata/amlgraph.ado     # Stata + Mata .ado wrapper populating e() and r() results
 ├── benchmarks/                # Cross-engine scripts, results.json, parity_summary.json
 ├── docs/
 │   ├── MATH_SPEC.md           # Full equations, stability proofs & references
