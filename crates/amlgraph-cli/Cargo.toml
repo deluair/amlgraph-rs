@@ -1,0 +1,15 @@
+[package]
+name = "amlgraph-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Zero-dependency command-line interface for amlgraph-core bank payment graph analytics and forensics"
+
+[[bin]]
+name = "amlgraph"
+path = "src/main.rs"
+
+[dependencies]
+amlgraph-core = { path = "../amlgraph-core" }

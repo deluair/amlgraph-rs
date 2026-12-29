@@ -1,0 +1,109 @@
+{
+  "generator": "benchmarks/generate_data.py",
+  "base_seed": 42,
+  "parity": {
+    "file": "/tmp/rust-econ-fleet/repos/amlgraph-rs/benchmarks/data/parity.csv",
+    "bytes": 385142,
+    "seed": 42,
+    "target_vertices": 2000,
+    "realized_vertices": 2000,
+    "num_edges": 10000,
+    "dangling_vertices": 15,
+    "self_loops": 0,
+    "total_volume": 109850667.72,
+    "min_amount": 10.0,
+    "max_amount": 99951.43,
+    "min_timestamp": 1735689600,
+    "max_timestamp": 1738281554,
+    "canonical_ppr_seeds": "acct_0000:1.0,acct_0001:1.0",
+    "ground_truth": {
+      "fan_in_hubs": [
+        0,
+        1
+      ],
+      "fan_out_hubs": [
+        2,
+        3
+      ],
+      "cycle_3": [
+        4,
+        5,
+        6
+      ],
+      "cycle_4": [
+        7,
+        8,
+        9,
+        4
+      ],
+      "layering_chain_4hop": [
+        34,
+        35,
+        36,
+        37,
+        38
+      ],
+      "planted_edge_count": 31
+    }
+  },
+  "scale": {
+    "file": "/tmp/rust-econ-fleet/repos/amlgraph-rs/benchmarks/data/scale.csv",
+    "bytes": 40500625,
+    "seed": 1042,
+    "target_vertices": 100000,
+    "realized_vertices": 100000,
+    "num_edges": 1000000,
+    "dangling_vertices": 4,
+    "self_loops": 0,
+    "total_volume": 10865682943.94,
+    "min_amount": 10.0,
+    "max_amount": 99997.43,
+    "min_timestamp": 1735689600,
+    "max_timestamp": 1738281596,
+    "canonical_ppr_seeds": "acct_00000:1.0,acct_00001:1.0",
+    "ground_truth": {
+      "fan_in_hubs": [
+        0,
+        1
+      ],
+      "fan_out_hubs": [
+        2,
+        3
+      ],
+      "cycle_3": [
+        4,
+        5,
+        6
+      ],
+      "cycle_4": [
+        7,
+        8,
+        9,
+        4
+      ],
+      "layering_chain_4hop": [
+        34,
+        35,
+        36,
+        37,
+        38
+      ],
+      "planted_edge_count": 31
+    }
+  },
+  "real_empirical_datasets": {
+    "real_data_dir": "/tmp/rust-econ-fleet/real_data",
+    "files": {
+      "cms_open_payments_real.csv": {
+        "path": "/tmp/rust-econ-fleet/real_data/cms_open_payments_real.csv",
+        "bytes": 9717120,
+        "rows": 20000
+      },
+      "fdic_call_reports_real.csv": {
+        "path": "/tmp/rust-econ-fleet/real_data/fdic_call_reports_real.csv",
+        "bytes": 2369602,
+        "rows": 20000
+      }
+    }
+  }
+}

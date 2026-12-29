@@ -1,0 +1,665 @@
+{
+  "rust_binary": "/tmp/rust-econ-fleet/target/release/amlgraph",
+  "python_binary": "/tmp/rust-econ-fleet/venv/bench/bin/python",
+  "tolerances": {
+    "pagerank_ppr": 1e-10,
+    "benford": 1e-10,
+    "structuring_float": 1e-10,
+    "iforest_c_psi": 1e-12
+  },
+  "datasets": {
+    "parity": {
+      "pass": true,
+      "rust_load_ms": 2.868207,
+      "rust_compute_ms": 11.306056,
+      "rust_cold_total_ms": 14.305466,
+      "rust_wall_ms": 18.728740978986025,
+      "rust_peak_rss_mb": 94.234375,
+      "python_load_ms": 8.279514993773773,
+      "python_compute_ms": 274.5596290042158,
+      "python_cold_total_ms": 283.4604980016593,
+      "python_wall_ms": 1442.3814349866007,
+      "python_peak_rss_mb": 167.8515625,
+      "speedup_compute_x": 24.284297636966933,
+      "speedup_cold_total_x": 19.81483846815331,
+      "speedup_wall_x": 77.01432982628026,
+      "checks": {
+        "benford": {
+          "pass": true,
+          "tolerance": 1e-10,
+          "exact_input_counts": true,
+          "max_abs_diff": 2.55351295663786e-15,
+          "tests": {
+            "first_digit": {
+              "pass": true,
+              "meta_exact": true,
+              "digit_max_count_diff": 0,
+              "max_abs_diff": 4.440892098500626e-16,
+              "stat_diffs": {
+                "chi2_stat": 0.0,
+                "chi2_pvalue": 0.0,
+                "g_stat": 0.0,
+                "g_pvalue": 0.0,
+                "mad": 0.0
+              }
+            },
+            "second_digit": {
+              "pass": true,
+              "meta_exact": true,
+              "digit_max_count_diff": 0,
+              "max_abs_diff": 6.661338147750939e-16,
+              "stat_diffs": {
+                "chi2_stat": 0.0,
+                "chi2_pvalue": 1.1102230246251565e-16,
+                "g_stat": 0.0,
+                "g_pvalue": 3.3306690738754696e-16,
+                "mad": 0.0
+              }
+            },
+            "first_two_digits": {
+              "pass": true,
+              "meta_exact": true,
+              "digit_max_count_diff": 0,
+              "max_abs_diff": 2.4424906541753444e-15,
+              "stat_diffs": {
+                "chi2_stat": 0.0,
+                "chi2_pvalue": 2.4424906541753444e-15,
+                "g_stat": 0.0,
+                "g_pvalue": 6.661338147750939e-16,
+                "mad": 0.0
+              }
+            }
+          },
+          "mantissa_arc": {
+            "pass": true,
+            "max_abs_diff": 2.55351295663786e-15,
+            "diffs": {
+              "l2_stat": 0.0,
+              "rayleigh_pvalue": 0.0,
+              "mean_mantissa": 2.55351295663786e-15,
+              "variance_mantissa": 1.942890293094024e-16,
+              "order_of_magnitude": 0.0
+            }
+          }
+        },
+        "structuring": {
+          "pass": true,
+          "exact_band_edges": true,
+          "exact_alert_counts": true,
+          "exact_alert_details": true,
+          "rust_fan_in_count": 2,
+          "py_fan_in_count": 2,
+          "rust_fan_out_count": 2,
+          "py_fan_out_count": 2,
+          "max_abs_diff": 0.0
+        },
+        "motifs": {
+          "pass": true,
+          "topological_cycles": {
+            "pass": true,
+            "rust_total": 196,
+            "py_total": 196,
+            "rust_by_length": {
+              "2": 7,
+              "3": 33,
+              "4": 156
+            },
+            "py_by_length": {
+              "2": 7,
+              "3": 33,
+              "4": 156
+            },
+            "rust_truncated": false,
+            "py_truncated": false
+          },
+          "temporal_cycles": {
+            "pass": true,
+            "rust_total": 2,
+            "py_total": 2,
+            "rust_by_length": {
+              "2": 0,
+              "3": 1,
+              "4": 1
+            },
+            "py_by_length": {
+              "2": 0,
+              "3": 1,
+              "4": 1
+            },
+            "rust_truncated": false,
+            "py_truncated": false
+          },
+          "layering_chains": {
+            "pass": true,
+            "rust_total": 5,
+            "py_total": 5,
+            "rust_by_hops": {
+              "3": 4,
+              "4": 1,
+              "5": 0,
+              "6": 0
+            },
+            "py_by_hops": {
+              "3": 4,
+              "4": 1,
+              "5": 0,
+              "6": 0
+            },
+            "rust_truncated": false,
+            "py_truncated": false
+          }
+        },
+        "pagerank": {
+          "pass": true,
+          "tolerance": 1e-10,
+          "comparison_mode": "full_vector",
+          "max_abs_diff": 1.3010426069826053e-18,
+          "l1_diff": 1.782157321023048e-16,
+          "dangling_mass_diff": 1.734723475976807e-18,
+          "sum_scores_diff": 2.220446049250313e-16,
+          "rust_iterations": 63,
+          "py_iterations": 63,
+          "iteration_diff": 0
+        },
+        "ppr": {
+          "pass": true,
+          "tolerance": 1e-10,
+          "comparison_mode": "full_vector",
+          "max_abs_diff": 6.938893903907228e-18,
+          "l1_diff": 1.193183822031213e-16,
+          "dangling_mass_diff": 0.0,
+          "sum_scores_diff": 0.0,
+          "rust_iterations": 74,
+          "py_iterations": 74,
+          "iteration_diff": 0
+        },
+        "iforest": {
+          "pass": true,
+          "note": "Cross-PRNG validation (Rust Xoshiro256++ vs sklearn IsolationForest); exact c_psi + distribution/rank correlation",
+          "exact_shape": true,
+          "c_psi_diff": 0.0,
+          "rust_mean_score": 0.42987681608607287,
+          "py_mean_score": 0.4325044656273254,
+          "mean_score_diff": 0.0026276495412525525,
+          "rust_flagged_count": 29,
+          "py_flagged_count": 27,
+          "spearman_rank_corr": 0.9846841366710339
+        }
+      }
+    },
+    "scale": {
+      "pass": true,
+      "runs": 3,
+      "rust_cold_total_ms": 1007.836865,
+      "rust_cold_load_ms": 658.141065,
+      "rust_median_compute_ms": 347.344604,
+      "rust_wall_ms": 1747.5778060033917,
+      "rust_peak_rss_mb": 187.62890625,
+      "rust_edges_per_sec": 2878985.274232157,
+      "python_cold_total_ms": 5766.567362006754,
+      "python_cold_load_ms": 1230.8754790283274,
+      "python_median_compute_ms": 4656.518829986453,
+      "python_wall_ms": 16698.792682989733,
+      "python_peak_rss_mb": 825.6640625,
+      "python_edges_per_sec": 214752.70185966569,
+      "speedup_compute_x": 13.406049140715751,
+      "speedup_cold_total_x": 5.721726960252395,
+      "rss_ratio_py_over_rust": 4.400516311702371,
+      "stage_speedups": {
+        "benford": {
+          "rust_ms": 6.979512000000001,
+          "python_ms": 161.82933800155297,
+          "speedup_x": 23.186339962099492
+        },
+        "structuring": {
+          "rust_ms": 3.772435,
+          "python_ms": 9.43030501366593,
+          "speedup_x": 2.4997925779147763
+        },
+        "motifs": {
+          "rust_ms": 88.39784300000001,
+          "python_ms": 2006.3445070118178,
+          "speedup_x": 22.69675864163131
+        },
+        "pagerank": {
+          "rust_ms": 92.31146199999999,
+          "python_ms": 106.98505799518898,
+          "speedup_x": 1.1589574650566037
+        },
+        "ppr": {
+          "rust_ms": 78.199534,
+          "python_ms": 83.11033400241286,
+          "speedup_x": 1.062798328215266
+        },
+        "features": {
+          "rust_ms": 7.93666,
+          "python_ms": 1277.0935330190696,
+          "speedup_x": 160.9107021113503
+        },
+        "iforest_fit": {
+          "rust_ms": 2.239909,
+          "python_ms": 409.9560969916638,
+          "speedup_x": 183.02355006014253
+        },
+        "iforest_score": {
+          "rust_ms": 65.819733,
+          "python_ms": 601.8666419840883,
+          "speedup_x": 9.144167175276879
+        },
+        "total_compute": {
+          "rust_ms": 347.344604,
+          "python_ms": 4656.518829986453,
+          "speedup_x": 13.406049140715751
+        }
+      },
+      "checks": {
+        "benford": {
+          "pass": true,
+          "tolerance": 1e-10,
+          "exact_input_counts": true,
+          "max_abs_diff": 4.884981308350689e-15,
+          "tests": {
+            "first_digit": {
+              "pass": true,
+              "meta_exact": true,
+              "digit_max_count_diff": 0,
+              "max_abs_diff": 1.6653345369377348e-16,
+              "stat_diffs": {
+                "chi2_stat": 0.0,
+                "chi2_pvalue": 5.551115123125783e-17,
+                "g_stat": 0.0,
+                "g_pvalue": 1.6653345369377348e-16,
+                "mad": 0.0
+              }
+            },
+            "second_digit": {
+              "pass": true,
+              "meta_exact": true,
+              "digit_max_count_diff": 0,
+              "max_abs_diff": 3.3306690738754696e-16,
+              "stat_diffs": {
+                "chi2_stat": 0.0,
+                "chi2_pvalue": 3.3306690738754696e-16,
+                "g_stat": 0.0,
+                "g_pvalue": 2.220446049250313e-16,
+                "mad": 0.0
+              }
+            },
+            "first_two_digits": {
+              "pass": true,
+              "meta_exact": true,
+              "digit_max_count_diff": 0,
+              "max_abs_diff": 4.884981308350689e-15,
+              "stat_diffs": {
+                "chi2_stat": 0.0,
+                "chi2_pvalue": 1.9984014443252818e-15,
+                "g_stat": 0.0,
+                "g_pvalue": 4.884981308350689e-15,
+                "mad": 0.0
+              }
+            }
+          },
+          "mantissa_arc": {
+            "pass": true,
+            "max_abs_diff": 4.163336342344337e-17,
+            "diffs": {
+              "l2_stat": 0.0,
+              "rayleigh_pvalue": 0.0,
+              "mean_mantissa": 0.0,
+              "variance_mantissa": 4.163336342344337e-17,
+              "order_of_magnitude": 0.0
+            }
+          }
+        },
+        "structuring": {
+          "pass": true,
+          "exact_band_edges": true,
+          "exact_alert_counts": true,
+          "exact_alert_details": true,
+          "rust_fan_in_count": 3,
+          "py_fan_in_count": 3,
+          "rust_fan_out_count": 4,
+          "py_fan_out_count": 4,
+          "max_abs_diff": 0.0
+        },
+        "motifs": {
+          "pass": true,
+          "topological_cycles": {
+            "pass": true,
+            "rust_total": 2991,
+            "py_total": 2991,
+            "rust_by_length": {
+              "2": 48,
+              "3": 366,
+              "4": 2577
+            },
+            "py_by_length": {
+              "2": 48,
+              "3": 366,
+              "4": 2577
+            },
+            "rust_truncated": false,
+            "py_truncated": false
+          },
+          "temporal_cycles": {
+            "pass": true,
+            "skipped": true
+          },
+          "layering_chains": {
+            "pass": true,
+            "rust_total": 14,
+            "py_total": 14,
+            "rust_by_hops": {
+              "3": 13,
+              "4": 1,
+              "5": 0,
+              "6": 0
+            },
+            "py_by_hops": {
+              "3": 13,
+              "4": 1,
+              "5": 0,
+              "6": 0
+            },
+            "rust_truncated": false,
+            "py_truncated": false
+          }
+        },
+        "pagerank": {
+          "pass": true,
+          "tolerance": 1e-10,
+          "comparison_mode": "top_20_accounts",
+          "max_abs_diff": 4.0657581468206416e-20,
+          "l1_diff": 2.439454888092385e-19,
+          "dangling_mass_diff": 3.3881317890172014e-21,
+          "sum_scores_diff": 2.220446049250313e-16,
+          "rust_iterations": 46,
+          "py_iterations": 46,
+          "iteration_diff": 0
+        },
+        "ppr": {
+          "pass": true,
+          "tolerance": 1e-10,
+          "comparison_mode": "top_20_accounts",
+          "max_abs_diff": 6.938893903907228e-18,
+          "l1_diff": 2.7755575615628914e-17,
+          "dangling_mass_diff": 0.0,
+          "sum_scores_diff": 0.0,
+          "rust_iterations": 55,
+          "py_iterations": 55,
+          "iteration_diff": 0
+        },
+        "iforest": {
+          "pass": true,
+          "note": "Cross-PRNG validation (Rust Xoshiro256++ vs sklearn IsolationForest); exact c_psi + distribution/rank correlation",
+          "exact_shape": true,
+          "c_psi_diff": 0.0,
+          "rust_mean_score": 0.43239269285113946,
+          "py_mean_score": 0.4371262008807667,
+          "mean_score_diff": 0.0047335080296272425,
+          "rust_flagged_count": 1237,
+          "py_flagged_count": 1332,
+          "spearman_rank_corr": null
+        }
+      }
+    },
+    "cms_open_payments": {
+      "pass": true,
+      "rust_median_compute_ms": 10.303749,
+      "rust_cold_total_ms": 43.700283999999996,
+      "rust_peak_rss_mb": 96.109375,
+      "python_median_compute_ms": 274.44455298245884,
+      "python_cold_total_ms": 432.6485029887408,
+      "python_peak_rss_mb": 178.38671875,
+      "speedup_compute_x": 26.635407460183554,
+      "speedup_cold_total_x": 9.900359068347035,
+      "checks": {
+        "benford": {
+          "pass": true,
+          "tolerance": 1e-10,
+          "exact_input_counts": true,
+          "max_abs_diff": 9.43689570931383e-16,
+          "tests": {
+            "first_digit": {
+              "pass": true,
+              "meta_exact": true,
+              "digit_max_count_diff": 0,
+              "max_abs_diff": 7.216449660063518e-16,
+              "stat_diffs": {
+                "chi2_stat": 0.0,
+                "chi2_pvalue": 2.4545467326488633e-91,
+                "g_stat": 0.0,
+                "g_pvalue": 0.0,
+                "mad": 0.0
+              }
+            },
+            "second_digit": {
+              "pass": true,
+              "meta_exact": true,
+              "digit_max_count_diff": 0,
+              "max_abs_diff": 1.3877787807814457e-16,
+              "stat_diffs": {
+                "chi2_stat": 0.0,
+                "chi2_pvalue": 0.0,
+                "g_stat": 0.0,
+                "g_pvalue": 1.1125369292536007e-308,
+                "mad": 0.0
+              }
+            },
+            "first_two_digits": {
+              "pass": true,
+              "meta_exact": true,
+              "digit_max_count_diff": 0,
+              "max_abs_diff": 9.43689570931383e-16,
+              "stat_diffs": {
+                "chi2_stat": 0.0,
+                "chi2_pvalue": 0.0,
+                "g_stat": 0.0,
+                "g_pvalue": 0.0,
+                "mad": 0.0
+              }
+            }
+          },
+          "mantissa_arc": {
+            "pass": true,
+            "max_abs_diff": 7.216449660063518e-16,
+            "diffs": {
+              "l2_stat": 0.0,
+              "rayleigh_pvalue": 0.0,
+              "mean_mantissa": 7.216449660063518e-16,
+              "variance_mantissa": 3.885780586188048e-16,
+              "order_of_magnitude": 0.0
+            }
+          }
+        },
+        "structuring": {
+          "pass": true,
+          "exact_band_edges": true,
+          "exact_alert_counts": true,
+          "exact_alert_details": true,
+          "rust_fan_in_count": 0,
+          "py_fan_in_count": 0,
+          "rust_fan_out_count": 7,
+          "py_fan_out_count": 7,
+          "max_abs_diff": 0.0
+        },
+        "motifs": {
+          "pass": true,
+          "topological_cycles": {
+            "pass": true,
+            "rust_total": 0,
+            "py_total": 0,
+            "rust_by_length": {
+              "2": 0,
+              "3": 0,
+              "4": 0
+            },
+            "py_by_length": {
+              "2": 0,
+              "3": 0,
+              "4": 0
+            },
+            "rust_truncated": false,
+            "py_truncated": false
+          },
+          "temporal_cycles": {
+            "pass": true,
+            "rust_total": 0,
+            "py_total": 0,
+            "rust_by_length": {
+              "2": 0,
+              "3": 0,
+              "4": 0
+            },
+            "py_by_length": {
+              "2": 0,
+              "3": 0,
+              "4": 0
+            },
+            "rust_truncated": false,
+            "py_truncated": false
+          },
+          "layering_chains": {
+            "pass": true,
+            "rust_total": 0,
+            "py_total": 0,
+            "rust_by_hops": {
+              "3": 0,
+              "4": 0,
+              "5": 0,
+              "6": 0
+            },
+            "py_by_hops": {
+              "3": 0,
+              "4": 0,
+              "5": 0,
+              "6": 0
+            },
+            "rust_truncated": false,
+            "py_truncated": false
+          }
+        },
+        "pagerank": {
+          "pass": true,
+          "tolerance": 1e-10,
+          "comparison_mode": "full_vector",
+          "max_abs_diff": 2.168404344971009e-19,
+          "l1_diff": 3.144186300207963e-18,
+          "dangling_mass_diff": 1.1102230246251565e-16,
+          "sum_scores_diff": 2.220446049250313e-16,
+          "rust_iterations": 8,
+          "py_iterations": 8,
+          "iteration_diff": 0
+        },
+        "ppr": {
+          "pass": true,
+          "tolerance": 1e-10,
+          "comparison_mode": "full_vector",
+          "max_abs_diff": 2.0816681711721685e-17,
+          "l1_diff": 2.0637788353261577e-16,
+          "dangling_mass_diff": 2.220446049250313e-16,
+          "sum_scores_diff": 1.1102230246251565e-16,
+          "rust_iterations": 175,
+          "py_iterations": 175,
+          "iteration_diff": 0
+        },
+        "iforest": {
+          "pass": true,
+          "note": "Cross-PRNG validation (Rust Xoshiro256++ vs sklearn IsolationForest); exact c_psi + distribution/rank correlation",
+          "exact_shape": true,
+          "c_psi_diff": 0.0,
+          "rust_mean_score": 0.4091665036675496,
+          "py_mean_score": 0.41386891053349834,
+          "mean_score_diff": 0.0047024068659487495,
+          "rust_flagged_count": 48,
+          "py_flagged_count": 50,
+          "spearman_rank_corr": 0.9521313969522427
+        }
+      }
+    },
+    "fdic_call_reports": {
+      "pass": true,
+      "rust_median_compute_ms": 10.630597999999999,
+      "rust_cold_total_ms": 23.948957,
+      "rust_peak_rss_mb": 96.984375,
+      "python_median_compute_ms": 353.7116499792319,
+      "python_cold_total_ms": 373.0891550076194,
+      "python_peak_rss_mb": 180.390625,
+      "speedup_compute_x": 33.272977680016865,
+      "speedup_cold_total_x": 15.5785137117921,
+      "checks": {
+        "benford": {
+          "pass": true,
+          "tolerance": 1e-10,
+          "exact_input_counts": true,
+          "max_abs_diff": 9.020562075079397e-16,
+          "tests": {
+            "first_digit": {
+              "pass": true,
+              "meta_exact": true,
+              "digit_max_count_diff": 0,
+              "max_abs_diff": 1.3877787807814457e-16,
+              "stat_diffs": {
+                "chi2_stat": 0.0,
+                "chi2_pvalue": 0.0,
+                "g_stat": 0.0,
+                "g_pvalue": 0.0,
+                "mad": 0.0
+              }
+            },
+            "second_digit": {
+              "pass": true,
+              "meta_exact": true,
+              "digit_max_count_diff": 0,
+              "max_abs_diff": 9.020562075079397e-16,
+              "stat_diffs": {
+                "chi2_stat": 0.0,
+                "chi2_pvalue": 4.996003610813204e-16,
+                "g_stat": 0.0,
+                "g_pvalue": 2.7755575615628914e-17,
+                "mad": 0.0
+              }
+            },
+            "first_two_digits": {
+              "pass": true,
+              "meta_exact": true,
+              "digit_max_count_diff": 0,
+              "max_abs_diff": 7.771561172376096e-16,
+              "stat_diffs": {
+                "chi2_stat": 0.0,
+                "chi2_pvalue": 5.6478830137164595e-39,
+                "g_stat": 0.0,
+                "g_pvalue": 6.79582671569135e-39,
+                "mad": 0.0
+              }
+            }
+          },
+          "mantissa_arc": {
+            "pass": true,
+            "max_abs_diff": 5.551115123125783e-16,
+            "diffs": {
+              "l2_stat": 0.0,
+              "rayleigh_pvalue": 0.0,
+              "mean_mantissa": 5.551115123125783e-16,
+              "variance_mantissa": 1.3877787807814457e-17,
+              "order_of_magnitude": 0.0
+            }
+          }
+        },
+        "iforest": {
+          "pass": true,
+          "note": "Cross-PRNG validation (Rust Xoshiro256++ vs sklearn IsolationForest); exact c_psi + distribution/rank correlation",
+          "exact_shape": true,
+          "c_psi_diff": 0.0,
+          "rust_mean_score": 0.3660022000831385,
+          "py_mean_score": 0.3684231234117809,
+          "mean_score_diff": 0.0024209233286424103,
+          "rust_flagged_count": 602,
+          "py_flagged_count": 629,
+          "spearman_rank_corr": null
+        }
+      }
+    }
+  },
+  "all_pass": true
+}
