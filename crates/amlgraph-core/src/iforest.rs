@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use std::thread;
 
 use crate::error::{AmlgraphError, Result};
-use crate::linalg::{bst_average_path_length, NeumaierSum};
+use crate::linalg::bst_average_path_length;
 use crate::rng::Xoshiro256PlusPlus;
 
 /// Harmonic-number evaluation mode for the unsuccessful BST search adjustment $c(n)$.
@@ -306,22 +306,24 @@ impl AnomalyReport {
 
 /// Sentinel `left` index denoting an external leaf inside [`CompactForest`].
 const COMPACT_LEAF_SENTINEL: u32 = u32::MAX;
+/// Row-tile width keeping `SCORE_ROW_TILE * num_cols * 8` bytes + 4 active trees inside L1d cache.
+const SCORE_ROW_TILE: usize = 32;
 
-/// Cache-compact 24-byte node representation with pre-baked leaf `c(size)` adjustment.
+/// Cache-compact 16-byte node representation with implicit sibling layout (`right == left + 1`)
+/// and pre-baked leaf `c(size)` adjustment (4 nodes per 64-byte cache line vs 2.67).
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct CompactNode {
     /// Split threshold for internal nodes, or precomputed `c(size)` for leaves.
     val: f64,
-    /// Left child index in `CompactForest::nodes`, or `COMPACT_LEAF_SENTINEL` for leaves.
+    /// Left child index in `CompactForest::nodes` (`right` is `left + 1`),
+    /// or `COMPACT_LEAF_SENTINEL` for leaves.
     left: u32,
-    /// Right child index in `CompactForest::nodes`.
-    right: u32,
     /// Feature column index for internal nodes.
     feature_idx: u32,
 }
 
 /// Flat contiguous arena packing all Isolation Trees into a single `Vec<CompactNode>`
-/// for L1/L2 cache locality and zero transcendental calls during scoring.
+/// for L1/L2 cache locality, branchless sibling traversal, and zero transcendental calls.
 #[derive(Debug, Clone, PartialEq)]
 struct CompactForest {
     nodes: Vec<CompactNode>,
@@ -345,23 +347,36 @@ impl CompactForest {
 
         let mut nodes = Vec::with_capacity(total_nodes);
         let mut tree_roots = Vec::with_capacity(trees.len());
+        let mut work: Vec<(usize, usize)> = Vec::with_capacity(max_psi.saturating_mul(2));
 
         for tree in trees {
-            let base = nodes.len() as u32;
-            tree_roots.push(base);
-            for node in &tree.nodes {
-                match *node {
+            if tree.nodes.is_empty() {
+                continue;
+            }
+            let root_dst = nodes.len();
+            tree_roots.push(root_dst as u32);
+            nodes.push(CompactNode {
+                val: 0.0,
+                left: COMPACT_LEAF_SENTINEL,
+                feature_idx: 0,
+            });
+            work.clear();
+            work.push((0_usize, root_dst));
+
+            // Pack each internal node's (left, right) children consecutively at (child_base, child_base + 1)
+            // so `right` is implicit and node traversal is branchless (`left + usize::from(!(x < thr))`).
+            while let Some((src_idx, dst_idx)) = work.pop() {
+                match tree.nodes[src_idx] {
                     IsolationNode::External { size } => {
                         let c_val = c_lut
                             .get(size)
                             .copied()
                             .unwrap_or_else(|| bst_average_path_length(size, exact_harmonic));
-                        nodes.push(CompactNode {
+                        nodes[dst_idx] = CompactNode {
                             val: c_val,
                             left: COMPACT_LEAF_SENTINEL,
-                            right: 0,
                             feature_idx: 0,
-                        });
+                        };
                     }
                     IsolationNode::Internal {
                         feature_idx,
@@ -369,12 +384,25 @@ impl CompactForest {
                         left,
                         right,
                     } => {
+                        let child_base = nodes.len();
                         nodes.push(CompactNode {
-                            val: split_value,
-                            left: base + (left as u32),
-                            right: base + (right as u32),
-                            feature_idx: feature_idx as u32,
+                            val: 0.0,
+                            left: COMPACT_LEAF_SENTINEL,
+                            feature_idx: 0,
                         });
+                        nodes.push(CompactNode {
+                            val: 0.0,
+                            left: COMPACT_LEAF_SENTINEL,
+                            feature_idx: 0,
+                        });
+                        nodes[dst_idx] = CompactNode {
+                            val: split_value,
+                            left: child_base as u32,
+                            feature_idx: feature_idx as u32,
+                        };
+                        // Push right first so left subtrees remain adjacent in depth-first order.
+                        work.push((right, child_base + 1));
+                        work.push((left, child_base));
                     }
                 }
             }
@@ -394,36 +422,75 @@ impl CompactForest {
                 return f64::from(depth) + node.val;
             }
             depth += 1;
-            idx = if row[node.feature_idx as usize] < node.val {
-                node.left as usize
-            } else {
-                node.right as usize
-            };
+            idx = (node.left as usize) + usize::from(row[node.feature_idx as usize] >= node.val);
         }
     }
 
-    /// 4-way unrolled Neumaier-compensated ensemble mean path length over all packed trees.
+    /// Lockstep branchless 4-tree traversal hiding L1/L2 load latency via 4x ILP/MLP.
+    #[inline]
+    fn traverse_4_trees(&self, roots: &[u32; 4], row: &[f64]) -> (f64, f64, f64, f64) {
+        let nodes = &self.nodes;
+        let mut i0 = roots[0] as usize;
+        let mut i1 = roots[1] as usize;
+        let mut i2 = roots[2] as usize;
+        let mut i3 = roots[3] as usize;
+        let mut d0 = 0_u32;
+        let mut d1 = 0_u32;
+        let mut d2 = 0_u32;
+        let mut d3 = 0_u32;
+
+        loop {
+            let n0 = nodes[i0];
+            let n1 = nodes[i1];
+            let n2 = nodes[i2];
+            let n3 = nodes[i3];
+            if (n0.left & n1.left & n2.left & n3.left) == COMPACT_LEAF_SENTINEL {
+                return (
+                    f64::from(d0) + n0.val,
+                    f64::from(d1) + n1.val,
+                    f64::from(d2) + n2.val,
+                    f64::from(d3) + n3.val,
+                );
+            }
+            if n0.left != COMPACT_LEAF_SENTINEL {
+                d0 += 1;
+                i0 = (n0.left as usize) + usize::from(row[n0.feature_idx as usize] >= n0.val);
+            }
+            if n1.left != COMPACT_LEAF_SENTINEL {
+                d1 += 1;
+                i1 = (n1.left as usize) + usize::from(row[n1.feature_idx as usize] >= n1.val);
+            }
+            if n2.left != COMPACT_LEAF_SENTINEL {
+                d2 += 1;
+                i2 = (n2.left as usize) + usize::from(row[n2.feature_idx as usize] >= n2.val);
+            }
+            if n3.left != COMPACT_LEAF_SENTINEL {
+                d3 += 1;
+                i3 = (n3.left as usize) + usize::from(row[n3.feature_idx as usize] >= n3.val);
+            }
+        }
+    }
+
+    /// 4-way unrolled lockstep ensemble mean path length over all packed trees (single-row fast path).
     #[inline]
     fn mean_path_length_4x(&self, row: &[f64]) -> f64 {
-        let mut acc0 = NeumaierSum::new();
-        let mut acc1 = NeumaierSum::new();
-        let mut acc2 = NeumaierSum::new();
-        let mut acc3 = NeumaierSum::new();
+        let mut s0 = 0.0_f64;
+        let mut s1 = 0.0_f64;
+        let mut s2 = 0.0_f64;
+        let mut s3 = 0.0_f64;
 
         let (chunks, rem) = self.tree_roots.as_chunks::<4>();
         for r in chunks {
-            acc0.add(self.traverse_tree(r[0], row));
-            acc1.add(self.traverse_tree(r[1], row));
-            acc2.add(self.traverse_tree(r[2], row));
-            acc3.add(self.traverse_tree(r[3], row));
+            let (h0, h1, h2, h3) = self.traverse_4_trees(r, row);
+            s0 += h0;
+            s1 += h1;
+            s2 += h2;
+            s3 += h3;
         }
         for &r in rem {
-            acc0.add(self.traverse_tree(r, row));
+            s0 += self.traverse_tree(r, row);
         }
-        acc0.merge(acc1);
-        acc2.merge(acc3);
-        acc0.merge(acc2);
-        acc0.total() / (self.tree_roots.len() as f64)
+        ((s0 + s1) + (s2 + s3)) / (self.tree_roots.len() as f64)
     }
 }
 
@@ -864,13 +931,59 @@ fn score_row_chunk_compact(
     scores_out: &mut [f64],
     mean_h_out: &mut [f64],
 ) {
-    let base_offset = start_row * num_cols;
-    for (offset, (s_slot, h_slot)) in scores_out.iter_mut().zip(mean_h_out.iter_mut()).enumerate() {
-        let row_start = base_offset + offset * num_cols;
-        let row = &data[row_start..row_start + num_cols];
-        let (mean_h, score) = forest.eval_row_compact(row);
-        *h_slot = mean_h;
-        *s_slot = score;
+    let total_rows = scores_out.len();
+    if total_rows == 0 {
+        return;
+    }
+    let compact = &forest.compact;
+    let inv_num_trees = 1.0 / (compact.tree_roots.len() as f64);
+    let inv_c_psi = forest.inv_c_psi;
+    let (tree_chunks, tree_rem) = compact.tree_roots.as_chunks::<4>();
+
+    // Cache-blocked tiled scoring: keep `tile_len` rows + 4 active trees L1d-resident (~27 KB)
+    // instead of streaming the entire forest through L3 for every single row.
+    let tile_cap = if num_cols <= 64 { SCORE_ROW_TILE } else { 16 };
+    let mut h0 = [0.0_f64; SCORE_ROW_TILE];
+    let mut h1 = [0.0_f64; SCORE_ROW_TILE];
+    let mut h2 = [0.0_f64; SCORE_ROW_TILE];
+    let mut h3 = [0.0_f64; SCORE_ROW_TILE];
+
+    let mut tile_off = 0_usize;
+    while tile_off < total_rows {
+        let tile_len = (total_rows - tile_off).min(tile_cap);
+        let tile_base = (start_row + tile_off) * num_cols;
+        let tile_data = &data[tile_base..tile_base + tile_len * num_cols];
+
+        h0[..tile_len].fill(0.0);
+        h1[..tile_len].fill(0.0);
+        h2[..tile_len].fill(0.0);
+        h3[..tile_len].fill(0.0);
+
+        for r_roots in tree_chunks {
+            for i in 0..tile_len {
+                let row = &tile_data[i * num_cols..(i + 1) * num_cols];
+                let (v0, v1, v2, v3) = compact.traverse_4_trees(r_roots, row);
+                h0[i] += v0;
+                h1[i] += v1;
+                h2[i] += v2;
+                h3[i] += v3;
+            }
+        }
+        for &root in tree_rem {
+            for i in 0..tile_len {
+                let row = &tile_data[i * num_cols..(i + 1) * num_cols];
+                h0[i] += compact.traverse_tree(root, row);
+            }
+        }
+
+        let s_slice = &mut scores_out[tile_off..tile_off + tile_len];
+        let h_slice = &mut mean_h_out[tile_off..tile_off + tile_len];
+        for i in 0..tile_len {
+            let mean_h = ((h0[i] + h1[i]) + (h2[i] + h3[i])) * inv_num_trees;
+            h_slice[i] = mean_h;
+            s_slice[i] = (-mean_h * inv_c_psi).exp2();
+        }
+        tile_off += tile_len;
     }
 }
 

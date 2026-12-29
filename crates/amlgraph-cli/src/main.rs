@@ -1931,6 +1931,35 @@ fn cmd_bench(args: &[String]) -> Result<JsonValue> {
                 0.0
             };
 
+            let threads_1_ms = if eff_threads <= 1 {
+                median_compute_ms
+            } else {
+                let mut single_pr = params.pagerank_cfg;
+                single_pr.num_threads = 1;
+                let mut single_if = params.iforest_cfg;
+                single_if.num_threads = 1;
+                let single_params = GraphSuiteParams {
+                    threads: 1,
+                    structuring_cfg: params.structuring_cfg,
+                    topo_cycle_cfg: params.topo_cycle_cfg,
+                    temp_cycle_cfg: params.temp_cycle_cfg,
+                    layering_cfg: params.layering_cfg,
+                    pagerank_cfg: single_pr,
+                    iforest_cfg: single_if,
+                    standardize_features: params.standardize_features,
+                    explicit_seeds: params.explicit_seeds.clone(),
+                    canonical_seed_zero: params.canonical_seed_zero,
+                };
+                run_graph_suite(&graph, &amounts, &single_params)?
+                    .timings
+                    .total_compute_ms
+            };
+            let scaling_speedup = if median_compute_ms > 0.0 {
+                threads_1_ms / median_compute_ms
+            } else {
+                0.0
+            };
+
             Ok(JsonValue::Object(vec![
                 ("command".to_string(), JsonValue::Str("bench".to_string())),
                 ("input".to_string(), JsonValue::Str(input.to_string())),
@@ -1948,6 +1977,22 @@ fn cmd_bench(args: &[String]) -> Result<JsonValue> {
                     JsonValue::Float(cold_compute_ms),
                 ),
                 ("median_ms".to_string(), JsonValue::Float(median_compute_ms)),
+                (
+                    "scale_ms_median".to_string(),
+                    JsonValue::Float(median_compute_ms),
+                ),
+                (
+                    "threads_scaling".to_string(),
+                    JsonValue::Object(vec![
+                        ("threads_1_ms".to_string(), JsonValue::Float(threads_1_ms)),
+                        ("threads_n".to_string(), JsonValue::UInt(eff_threads as u64)),
+                        (
+                            "threads_n_ms".to_string(),
+                            JsonValue::Float(median_compute_ms),
+                        ),
+                        ("speedup_x".to_string(), JsonValue::Float(scaling_speedup)),
+                    ]),
+                ),
                 (
                     "warm_compute_runs_ms".to_string(),
                     JsonValue::Array(
@@ -2138,6 +2183,39 @@ fn cmd_bench(args: &[String]) -> Result<JsonValue> {
             }
 
             let med_ms = median_f64(&total_samples);
+            let threads_1_ms = if eff_threads <= 1 {
+                med_ms
+            } else {
+                let t0 = Instant::now();
+                let _ = BenfordAnalyzer::analyze_suite_with_threads(
+                    &amounts,
+                    &BenfordConfig::default(),
+                    1,
+                )?;
+                let mut total_1t = elapsed_ms(t0);
+                if let Some(ref fm) = feature_matrix {
+                    let tf = Instant::now();
+                    let forest = IsolationForest::fit(
+                        fm,
+                        IForestConfig {
+                            num_trees,
+                            num_threads: 1,
+                            ..IForestConfig::default()
+                        },
+                    )?;
+                    total_1t += elapsed_ms(tf);
+                    let ts = Instant::now();
+                    let _ = forest.score_matrix(fm)?;
+                    total_1t += elapsed_ms(ts);
+                }
+                total_1t
+            };
+            let scaling_speedup = if med_ms > 0.0 {
+                threads_1_ms / med_ms
+            } else {
+                0.0
+            };
+
             Ok(JsonValue::Object(vec![
                 ("command".to_string(), JsonValue::Str("bench".to_string())),
                 ("input".to_string(), JsonValue::Str(input.to_string())),
@@ -2155,6 +2233,16 @@ fn cmd_bench(args: &[String]) -> Result<JsonValue> {
                     JsonValue::Float(cold_compute_ms),
                 ),
                 ("median_ms".to_string(), JsonValue::Float(med_ms)),
+                ("scale_ms_median".to_string(), JsonValue::Float(med_ms)),
+                (
+                    "threads_scaling".to_string(),
+                    JsonValue::Object(vec![
+                        ("threads_1_ms".to_string(), JsonValue::Float(threads_1_ms)),
+                        ("threads_n".to_string(), JsonValue::UInt(eff_threads as u64)),
+                        ("threads_n_ms".to_string(), JsonValue::Float(med_ms)),
+                        ("speedup_x".to_string(), JsonValue::Float(scaling_speedup)),
+                    ]),
+                ),
                 (
                     "warm_compute_runs_ms".to_string(),
                     JsonValue::Array(

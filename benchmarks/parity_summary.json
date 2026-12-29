@@ -10,19 +10,19 @@
   "datasets": {
     "parity": {
       "pass": true,
-      "rust_load_ms": 2.868207,
-      "rust_compute_ms": 11.306056,
-      "rust_cold_total_ms": 14.305466,
-      "rust_wall_ms": 18.728740978986025,
-      "rust_peak_rss_mb": 94.234375,
-      "python_load_ms": 8.279514993773773,
-      "python_compute_ms": 274.5596290042158,
-      "python_cold_total_ms": 283.4604980016593,
-      "python_wall_ms": 1442.3814349866007,
-      "python_peak_rss_mb": 167.8515625,
-      "speedup_compute_x": 24.284297636966933,
-      "speedup_cold_total_x": 19.81483846815331,
-      "speedup_wall_x": 77.01432982628026,
+      "rust_load_ms": 2.860236,
+      "rust_compute_ms": 8.397459,
+      "rust_cold_total_ms": 11.376016,
+      "rust_wall_ms": 15.260769985616207,
+      "rust_peak_rss_mb": 94.0390625,
+      "python_load_ms": 7.8174380178097636,
+      "python_compute_ms": 282.89167999173515,
+      "python_cold_total_ms": 291.2587230093777,
+      "python_wall_ms": 1284.217368985992,
+      "python_peak_rss_mb": 168.0078125,
+      "speedup_compute_x": 33.68777150227648,
+      "speedup_cold_total_x": 25.602875647272096,
+      "speedup_wall_x": 84.15154479075501,
       "checks": {
         "benford": {
           "pass": true,
@@ -153,9 +153,9 @@
           "pass": true,
           "tolerance": 1e-10,
           "comparison_mode": "full_vector",
-          "max_abs_diff": 1.3010426069826053e-18,
-          "l1_diff": 1.782157321023048e-16,
-          "dangling_mass_diff": 1.734723475976807e-18,
+          "max_abs_diff": 8.673617379884035e-19,
+          "l1_diff": 1.8561541192951836e-16,
+          "dangling_mass_diff": 2.6020852139652106e-18,
           "sum_scores_diff": 2.220446049250313e-16,
           "rust_iterations": 63,
           "py_iterations": 63,
@@ -165,8 +165,8 @@
           "pass": true,
           "tolerance": 1e-10,
           "comparison_mode": "full_vector",
-          "max_abs_diff": 6.938893903907228e-18,
-          "l1_diff": 1.193183822031213e-16,
+          "max_abs_diff": 1.3877787807814457e-17,
+          "l1_diff": 1.2733234868709328e-16,
           "dangling_mass_diff": 0.0,
           "sum_scores_diff": 0.0,
           "rust_iterations": 74,
@@ -178,9 +178,9 @@
           "note": "Cross-PRNG validation (Rust Xoshiro256++ vs sklearn IsolationForest); exact c_psi + distribution/rank correlation",
           "exact_shape": true,
           "c_psi_diff": 0.0,
-          "rust_mean_score": 0.42987681608607287,
+          "rust_mean_score": 0.4298768160860728,
           "py_mean_score": 0.4325044656273254,
-          "mean_score_diff": 0.0026276495412525525,
+          "mean_score_diff": 0.002627649541252608,
           "rust_flagged_count": 29,
           "py_flagged_count": 27,
           "spearman_rank_corr": 0.9846841366710339
@@ -190,66 +190,66 @@
     "scale": {
       "pass": true,
       "runs": 3,
-      "rust_cold_total_ms": 1007.836865,
-      "rust_cold_load_ms": 658.141065,
-      "rust_median_compute_ms": 347.344604,
-      "rust_wall_ms": 1747.5778060033917,
-      "rust_peak_rss_mb": 187.62890625,
-      "rust_edges_per_sec": 2878985.274232157,
-      "python_cold_total_ms": 5766.567362006754,
-      "python_cold_load_ms": 1230.8754790283274,
-      "python_median_compute_ms": 4656.518829986453,
-      "python_wall_ms": 16698.792682989733,
-      "python_peak_rss_mb": 825.6640625,
-      "python_edges_per_sec": 214752.70185966569,
-      "speedup_compute_x": 13.406049140715751,
-      "speedup_cold_total_x": 5.721726960252395,
-      "rss_ratio_py_over_rust": 4.400516311702371,
+      "rust_cold_total_ms": 558.217842,
+      "rust_cold_load_ms": 424.25507699999997,
+      "rust_median_compute_ms": 127.22090899999999,
+      "rust_wall_ms": 1551.1754580074921,
+      "rust_peak_rss_mb": 189.48046875,
+      "rust_edges_per_sec": 7860343.145323698,
+      "python_cold_total_ms": 5493.225588987116,
+      "python_cold_load_ms": 1235.4607110028155,
+      "python_median_compute_ms": 4265.704227000242,
+      "python_wall_ms": 15302.471342001809,
+      "python_peak_rss_mb": 847.06640625,
+      "python_edges_per_sec": 234427.88031818767,
+      "speedup_compute_x": 33.52989898067968,
+      "speedup_cold_total_x": 9.840648534818985,
+      "rss_ratio_py_over_rust": 4.4704681798503305,
       "stage_speedups": {
         "benford": {
-          "rust_ms": 6.979512000000001,
-          "python_ms": 161.82933800155297,
-          "speedup_x": 23.186339962099492
+          "rust_ms": 5.759957,
+          "python_ms": 161.0077920195181,
+          "speedup_x": 27.95295034659427
         },
         "structuring": {
-          "rust_ms": 3.772435,
-          "python_ms": 9.43030501366593,
-          "speedup_x": 2.4997925779147763
+          "rust_ms": 2.6891879999999997,
+          "python_ms": 8.820888004265726,
+          "speedup_x": 3.2801306581264407
         },
         "motifs": {
-          "rust_ms": 88.39784300000001,
-          "python_ms": 2006.3445070118178,
-          "speedup_x": 22.69675864163131
+          "rust_ms": 24.365497,
+          "python_ms": 1871.4000569889322,
+          "speedup_x": 76.80533079169007
         },
         "pagerank": {
-          "rust_ms": 92.31146199999999,
-          "python_ms": 106.98505799518898,
-          "speedup_x": 1.1589574650566037
+          "rust_ms": 31.603305999999996,
+          "python_ms": 99.74151401547715,
+          "speedup_x": 3.1560468393869034
         },
         "ppr": {
-          "rust_ms": 78.199534,
-          "python_ms": 83.11033400241286,
-          "speedup_x": 1.062798328215266
+          "rust_ms": 17.299998000000002,
+          "python_ms": 74.11638100165874,
+          "speedup_x": 4.28418436820968
         },
         "features": {
-          "rust_ms": 7.93666,
-          "python_ms": 1277.0935330190696,
-          "speedup_x": 160.9107021113503
+          "rust_ms": 5.926257,
+          "python_ms": 1089.2220710229594,
+          "speedup_x": 183.7959560348057
         },
         "iforest_fit": {
-          "rust_ms": 2.239909,
-          "python_ms": 409.9560969916638,
-          "speedup_x": 183.02355006014253
+          "rust_ms": 2.068833,
+          "python_ms": 395.6848729867488,
+          "speedup_x": 191.25993880934266
         },
         "iforest_score": {
-          "rust_ms": 65.819733,
-          "python_ms": 601.8666419840883,
-          "speedup_x": 9.144167175276879
+          "rust_ms": 22.223167,
+          "python_ms": 559.8371819942258,
+          "speedup_x": 25.191602168773958
         },
         "total_compute": {
-          "rust_ms": 347.344604,
-          "python_ms": 4656.518829986453,
-          "speedup_x": 13.406049140715751
+          "rust_ms": 127.22090899999999,
+          "python_ms": 4265.704227000242,
+          "speedup_x": 33.52989898067968
         }
       },
       "checks": {
@@ -369,8 +369,8 @@
           "pass": true,
           "tolerance": 1e-10,
           "comparison_mode": "top_20_accounts",
-          "max_abs_diff": 4.0657581468206416e-20,
-          "l1_diff": 2.439454888092385e-19,
+          "max_abs_diff": 5.421010862427522e-20,
+          "l1_diff": 2.913793338554793e-19,
           "dangling_mass_diff": 3.3881317890172014e-21,
           "sum_scores_diff": 2.220446049250313e-16,
           "rust_iterations": 46,
@@ -382,7 +382,7 @@
           "tolerance": 1e-10,
           "comparison_mode": "top_20_accounts",
           "max_abs_diff": 6.938893903907228e-18,
-          "l1_diff": 2.7755575615628914e-17,
+          "l1_diff": 4.163336342344337e-17,
           "dangling_mass_diff": 0.0,
           "sum_scores_diff": 0.0,
           "rust_iterations": 55,
@@ -405,14 +405,14 @@
     },
     "cms_open_payments": {
       "pass": true,
-      "rust_median_compute_ms": 10.303749,
-      "rust_cold_total_ms": 43.700283999999996,
-      "rust_peak_rss_mb": 96.109375,
-      "python_median_compute_ms": 274.44455298245884,
-      "python_cold_total_ms": 432.6485029887408,
-      "python_peak_rss_mb": 178.38671875,
-      "speedup_compute_x": 26.635407460183554,
-      "speedup_cold_total_x": 9.900359068347035,
+      "rust_median_compute_ms": 7.692967,
+      "rust_cold_total_ms": 36.542345,
+      "rust_peak_rss_mb": 96.1640625,
+      "python_median_compute_ms": 285.114775004331,
+      "python_cold_total_ms": 439.0039109857753,
+      "python_peak_rss_mb": 178.37890625,
+      "speedup_compute_x": 37.06174418846864,
+      "speedup_cold_total_x": 12.01356702712361,
       "checks": {
         "benford": {
           "pass": true,
@@ -544,7 +544,7 @@
           "tolerance": 1e-10,
           "comparison_mode": "full_vector",
           "max_abs_diff": 2.168404344971009e-19,
-          "l1_diff": 3.144186300207963e-18,
+          "l1_diff": 3.3610267347050637e-18,
           "dangling_mass_diff": 1.1102230246251565e-16,
           "sum_scores_diff": 2.220446049250313e-16,
           "rust_iterations": 8,
@@ -556,7 +556,7 @@
           "tolerance": 1e-10,
           "comparison_mode": "full_vector",
           "max_abs_diff": 2.0816681711721685e-17,
-          "l1_diff": 2.0637788353261577e-16,
+          "l1_diff": 2.0247475571166795e-16,
           "dangling_mass_diff": 2.220446049250313e-16,
           "sum_scores_diff": 1.1102230246251565e-16,
           "rust_iterations": 175,
@@ -579,14 +579,14 @@
     },
     "fdic_call_reports": {
       "pass": true,
-      "rust_median_compute_ms": 10.630597999999999,
-      "rust_cold_total_ms": 23.948957,
-      "rust_peak_rss_mb": 96.984375,
-      "python_median_compute_ms": 353.7116499792319,
-      "python_cold_total_ms": 373.0891550076194,
-      "python_peak_rss_mb": 180.390625,
-      "speedup_compute_x": 33.272977680016865,
-      "speedup_cold_total_x": 15.5785137117921,
+      "rust_median_compute_ms": 7.325142,
+      "rust_cold_total_ms": 20.559919,
+      "rust_peak_rss_mb": 96.9140625,
+      "python_median_compute_ms": 364.0663720143493,
+      "python_cold_total_ms": 392.867799004307,
+      "python_peak_rss_mb": 179.921875,
+      "speedup_compute_x": 49.700930304743494,
+      "speedup_cold_total_x": 19.108431263970786,
       "checks": {
         "benford": {
           "pass": true,
@@ -651,9 +651,9 @@
           "note": "Cross-PRNG validation (Rust Xoshiro256++ vs sklearn IsolationForest); exact c_psi + distribution/rank correlation",
           "exact_shape": true,
           "c_psi_diff": 0.0,
-          "rust_mean_score": 0.3660022000831385,
+          "rust_mean_score": 0.36600220008313844,
           "py_mean_score": 0.3684231234117809,
-          "mean_score_diff": 0.0024209233286424103,
+          "mean_score_diff": 0.002420923328642466,
           "rust_flagged_count": 602,
           "py_flagged_count": 629,
           "spearman_rank_corr": null

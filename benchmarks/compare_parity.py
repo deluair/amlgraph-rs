@@ -514,6 +514,7 @@ def main() -> None:
         all_passed = all_passed and s_ok
         r_s_med = float(r_scale_bench["median_ms"])
         py_s_med = float(py_s_entry["median_ms"])
+        py_combined["scale_ms_median"] = py_s_med
         r_stages = r_scale_bench["stage_timings"]
         py_stages = py_s_entry["stage_timings"]
         stage_speedups = {}

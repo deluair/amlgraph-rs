@@ -350,7 +350,11 @@ impl MotifDetector {
                 config,
                 all_amounts,
                 all_timestamps,
-                on_path: vec![false; n],
+                on_path: if config.max_hops <= STACK_PATH_CHECK_LIMIT {
+                    Vec::new()
+                } else {
+                    vec![false; n]
+                },
                 path_vertices: Vec::with_capacity(config.max_hops + 1),
                 path_edges: Vec::with_capacity(config.max_hops),
                 chains: Vec::new(),
@@ -386,7 +390,11 @@ impl MotifDetector {
                                     config: &wave_cfg,
                                     all_amounts,
                                     all_timestamps,
-                                    on_path: vec![false; n],
+                                    on_path: if wave_cfg.max_hops <= STACK_PATH_CHECK_LIMIT {
+                                        Vec::new()
+                                    } else {
+                                        vec![false; n]
+                                    },
                                     path_vertices: Vec::with_capacity(wave_cfg.max_hops + 1),
                                     path_edges: Vec::with_capacity(wave_cfg.max_hops),
                                     chains: Vec::new(),
@@ -444,7 +452,11 @@ impl MotifDetector {
                             config,
                             all_amounts,
                             all_timestamps,
-                            on_path: vec![false; n],
+                            on_path: if config.max_hops <= STACK_PATH_CHECK_LIMIT {
+                                Vec::new()
+                            } else {
+                                vec![false; n]
+                            },
                             path_vertices: Vec::with_capacity(config.max_hops + 1),
                             path_edges: Vec::with_capacity(config.max_hops),
                             chains: Vec::new(),
@@ -539,6 +551,13 @@ fn resolve_motif_threads(requested: usize, max_useful: usize) -> usize {
     avail.max(1).min(max_useful)
 }
 
+/// Max path length where linear stack-slice containment beats touching an `O(V)` visited array.
+const STACK_PATH_CHECK_LIMIT: usize = 16;
+/// Packed `u16` stamp bit flags for cache-resident `L <= 4` meet-in-the-middle cycle detection.
+const MITM_IN_V0: u16 = 0b01;
+const MITM_BACK2: u16 = 0b10;
+const MITM_EPOCH_MASK: u16 = !0b11;
+
 fn run_layering_edge_range(
     e_start: usize,
     e_end: usize,
@@ -546,6 +565,7 @@ fn run_layering_edge_range(
     edge_dst: &[usize],
     ctx: &mut LayeringDfsCtx<'_>,
 ) {
+    let use_bitmap = !ctx.on_path.is_empty();
     for e0 in e_start..e_end {
         if ctx.truncated {
             break;
@@ -559,6 +579,10 @@ fn run_layering_edge_range(
         if v0 == v1 {
             continue;
         }
+        // Skip immediately when v1 has no outgoing edges (cannot extend beyond 1 hop).
+        if ctx.out_offsets[v1] == ctx.out_offsets[v1 + 1] {
+            continue;
+        }
         let t0 = ctx.all_timestamps[e0];
 
         ctx.path_vertices.clear();
@@ -566,71 +590,313 @@ fn run_layering_edge_range(
         ctx.path_vertices.push(v1);
         ctx.path_edges.clear();
         ctx.path_edges.push(e0);
-        ctx.on_path[v0] = true;
-        ctx.on_path[v1] = true;
+        if use_bitmap {
+            ctx.on_path[v0] = true;
+            ctx.on_path[v1] = true;
+        }
 
         dfs_layering(ctx, v1, t0, t0, w0, w0);
 
-        ctx.on_path[v0] = false;
-        ctx.on_path[v1] = false;
+        if use_bitmap {
+            ctx.on_path[v0] = false;
+            ctx.on_path[v1] = false;
+        }
     }
 }
 
 struct SimpleAdjacency {
     out_offsets: Vec<usize>,
-    out_targets: Vec<usize>,
+    out_targets: Vec<u32>,
     in_offsets: Vec<usize>,
-    in_sources: Vec<usize>,
+    in_sources: Vec<u32>,
 }
 
-fn build_simple_adjacency(graph: &TransactionGraph) -> SimpleAdjacency {
-    let n = graph.num_vertices();
-    let g_out_offsets = graph.out_offsets_slice();
-    let g_out_targets = graph.out_targets_slice();
-    let mut out_offsets = Vec::with_capacity(n + 1);
-    let mut out_targets = Vec::with_capacity(graph.num_edges());
-    let mut in_deg = vec![0_usize; n];
+struct SimpleChunk {
+    out_counts: Vec<u32>,
+    out_targets: Vec<u32>,
+    in_deg: Vec<u32>,
+}
+
+fn build_simple_chunk(
+    u_start: usize,
+    u_end: usize,
+    num_vertices: usize,
+    g_out_offsets: &[usize],
+    g_out_targets: &[usize],
+) -> SimpleChunk {
+    let est = g_out_offsets[u_end] - g_out_offsets[u_start];
+    let mut out_counts = Vec::with_capacity(u_end - u_start);
+    let mut out_targets = Vec::with_capacity(est);
+    let mut in_deg = vec![0_u32; num_vertices];
     let mut scratch = Vec::with_capacity(32);
 
-    out_offsets.push(0);
-    for u in 0..n {
+    for u in u_start..u_end {
         scratch.clear();
-        for &v in &g_out_targets[g_out_offsets[u]..g_out_offsets[u + 1]] {
+        let slice = &g_out_targets[g_out_offsets[u]..g_out_offsets[u + 1]];
+        if slice.len() == 1 {
+            let v = slice[0];
             if v != u {
-                scratch.push(v);
+                out_targets.push(v as u32);
+                in_deg[v] += 1;
+                out_counts.push(1);
+            } else {
+                out_counts.push(0);
+            }
+            continue;
+        }
+        for &v in slice {
+            if v != u {
+                scratch.push(v as u32);
             }
         }
-        scratch.sort_unstable();
-        scratch.dedup();
-        for &v in &scratch {
-            out_targets.push(v);
-            in_deg[v] += 1;
+        if scratch.len() > 1 {
+            scratch.sort_unstable();
+            scratch.dedup();
         }
-        out_offsets.push(out_targets.len());
+        for &v in &scratch {
+            in_deg[v as usize] += 1;
+        }
+        out_counts.push(scratch.len() as u32);
+        out_targets.extend_from_slice(&scratch);
     }
+
+    SimpleChunk {
+        out_counts,
+        out_targets,
+        in_deg,
+    }
+}
+
+fn build_simple_adjacency(graph: &TransactionGraph, num_threads: usize) -> Result<SimpleAdjacency> {
+    let n = graph.num_vertices();
+    if n > (u32::MAX as usize) {
+        return Err(AmlgraphError::invalid_param(
+            "num_vertices",
+            "compact u32 adjacency limit exceeded",
+        ));
+    }
+    let m = graph.num_edges();
+    let g_out_offsets = graph.out_offsets_slice();
+    let g_out_targets = graph.out_targets_slice();
+
+    let build_threads = if n >= 8_192 && m >= 32_768 {
+        resolve_motif_threads(num_threads, n / 2048)
+    } else {
+        1
+    };
+
+    let (out_offsets, out_targets, in_deg) = if build_threads <= 1 {
+        let chunk = build_simple_chunk(0, n, n, g_out_offsets, g_out_targets);
+        let mut out_offsets = Vec::with_capacity(n + 1);
+        out_offsets.push(0);
+        for c in chunk.out_counts {
+            out_offsets.push(out_offsets[out_offsets.len() - 1] + (c as usize));
+        }
+        (out_offsets, chunk.out_targets, chunk.in_deg)
+    } else {
+        let chunk_v = n.div_ceil(build_threads);
+        let parts = thread::scope(|scope| -> Result<Vec<SimpleChunk>> {
+            let mut handles = Vec::with_capacity(build_threads);
+            let mut u_start = 0_usize;
+            while u_start < n {
+                let u_end = (u_start + chunk_v).min(n);
+                handles.push(scope.spawn(move || {
+                    build_simple_chunk(u_start, u_end, n, g_out_offsets, g_out_targets)
+                }));
+                u_start = u_end;
+            }
+            let mut out = Vec::with_capacity(handles.len());
+            for h in handles {
+                let part = h.join().map_err(|_| AmlgraphError::IoError {
+                    context: "MotifDetector::build_simple_adjacency".to_string(),
+                    message: "worker thread terminated unexpectedly".to_string(),
+                })?;
+                out.push(part);
+            }
+            Ok(out)
+        })?;
+
+        let mut out_offsets = Vec::with_capacity(n + 1);
+        out_offsets.push(0);
+        let total_simple: usize = parts.iter().map(|p| p.out_targets.len()).sum();
+        let mut out_targets = Vec::with_capacity(total_simple);
+        let mut in_deg = vec![0_u32; n];
+        for mut part in parts {
+            for c in part.out_counts {
+                out_offsets.push(out_offsets[out_offsets.len() - 1] + (c as usize));
+            }
+            out_targets.append(&mut part.out_targets);
+            for (dst, &loc) in in_deg.iter_mut().zip(part.in_deg.iter()) {
+                *dst += loc;
+            }
+        }
+        (out_offsets, out_targets, in_deg)
+    };
 
     let mut in_offsets = Vec::with_capacity(n + 1);
     in_offsets.push(0);
-    for v in 0..n {
-        in_offsets.push(in_offsets[v] + in_deg[v]);
+    for deg in in_deg {
+        in_offsets.push(in_offsets[in_offsets.len() - 1] + (deg as usize));
     }
 
-    let mut in_sources = vec![0_usize; out_targets.len()];
+    let mut in_sources = vec![0_u32; out_targets.len()];
     let mut cursor = in_offsets[..n].to_vec();
     for u in 0..n {
+        let u32_id = u as u32;
         for &v in &out_targets[out_offsets[u]..out_offsets[u + 1]] {
-            let pos = cursor[v];
-            in_sources[pos] = u;
-            cursor[v] = pos + 1;
+            let vi = v as usize;
+            let pos = cursor[vi];
+            in_sources[pos] = u32_id;
+            cursor[vi] = pos + 1;
         }
     }
 
-    SimpleAdjacency {
+    Ok(SimpleAdjacency {
         out_offsets,
         out_targets,
         in_offsets,
         in_sources,
+    })
+}
+
+/// Cache-resident meet-in-the-middle scanner for exact `max_length <= 4` simple cycles.
+/// Uses a single `u16` stamp array (200 KB at V=100k — fits inside L2 cache!) encoding
+/// `IN_V0` (distance 1 backward) and `BACK2` (distance 2 backward), eliminating backward BFS,
+/// queue allocations, `dist_val`, and `on_path` while preserving exact lexicographic DFS order.
+fn run_simple_cycle_range_mitm4(
+    v_start: usize,
+    v_end: usize,
+    adj: &SimpleAdjacency,
+    config: &CycleConfig,
+    stamp: &mut [u16],
+    epoch: &mut u16,
+    cycles: &mut Vec<DetectedCycle>,
+) -> bool {
+    let min_len = config.min_length;
+    let max_len = config.max_length;
+    let cap = config.max_cycles;
+
+    let emit_2 = min_len <= 2;
+    let emit_3 = min_len <= 3;
+    let explore_3 = max_len >= 3;
+    let explore_4 = max_len == 4;
+
+    for v0 in v_start..v_end {
+        let v0_u32 = v0 as u32;
+        let out0 = &adj.out_targets[adj.out_offsets[v0]..adj.out_offsets[v0 + 1]];
+        let in0 = &adj.in_sources[adj.in_offsets[v0]..adj.in_offsets[v0 + 1]];
+
+        if out0.last().copied().unwrap_or(0) <= v0_u32 || in0.last().copied().unwrap_or(0) <= v0_u32
+        {
+            continue;
+        }
+
+        if *epoch >= u16::MAX - 3 {
+            stamp.fill(0);
+            *epoch = 4;
+        } else {
+            *epoch += 4;
+        }
+        let cur_epoch = *epoch;
+        let in_tag = cur_epoch | MITM_IN_V0;
+        let back2_tag = cur_epoch | MITM_BACK2;
+
+        let in0_start = in0.partition_point(|&p| p <= v0_u32);
+        let in0_hi = &in0[in0_start..];
+        for &p in in0_hi {
+            stamp[p as usize] = in_tag;
+        }
+
+        if explore_4 {
+            for &p in in0_hi {
+                let pi = p as usize;
+                let preds = &adj.in_sources[adj.in_offsets[pi]..adj.in_offsets[pi + 1]];
+                let q_start = preds.partition_point(|&q| q <= v0_u32);
+                for &q in &preds[q_start..] {
+                    let slot = &mut stamp[q as usize];
+                    if (*slot & MITM_EPOCH_MASK) != cur_epoch {
+                        *slot = back2_tag;
+                    } else {
+                        *slot |= MITM_BACK2;
+                    }
+                }
+            }
+        }
+
+        let out0_start = out0.partition_point(|&w| w <= v0_u32);
+        for &v1 in &out0[out0_start..] {
+            let v1i = v1 as usize;
+            if emit_2 && (stamp[v1i] & (MITM_EPOCH_MASK | MITM_IN_V0)) == in_tag {
+                if let Some(limit) = cap {
+                    if cycles.len() >= limit {
+                        return true;
+                    }
+                }
+                cycles.push(DetectedCycle {
+                    vertices: vec![v0, v1i],
+                    edge_ids: Vec::new(),
+                    length: 2,
+                    min_amount: 0.0,
+                    total_amount: 0.0,
+                    duration_seconds: 0,
+                });
+            }
+            if !explore_3 {
+                continue;
+            }
+            let out1 = &adj.out_targets[adj.out_offsets[v1i]..adj.out_offsets[v1i + 1]];
+            let out1_start = out1.partition_point(|&w| w <= v0_u32);
+            for &v2 in &out1[out1_start..] {
+                if v2 == v1 {
+                    continue;
+                }
+                let v2i = v2 as usize;
+                let s2 = stamp[v2i];
+                if emit_3 && (s2 & (MITM_EPOCH_MASK | MITM_IN_V0)) == in_tag {
+                    if let Some(limit) = cap {
+                        if cycles.len() >= limit {
+                            return true;
+                        }
+                    }
+                    cycles.push(DetectedCycle {
+                        vertices: vec![v0, v1i, v2i],
+                        edge_ids: Vec::new(),
+                        length: 3,
+                        min_amount: 0.0,
+                        total_amount: 0.0,
+                        duration_seconds: 0,
+                    });
+                }
+                if explore_4 && (s2 & (MITM_EPOCH_MASK | MITM_BACK2)) == back2_tag {
+                    let out2 = &adj.out_targets[adj.out_offsets[v2i]..adj.out_offsets[v2i + 1]];
+                    let out2_start = out2.partition_point(|&w| w <= v0_u32);
+                    for &v3 in &out2[out2_start..] {
+                        if v3 == v1 || v3 == v2 {
+                            continue;
+                        }
+                        let v3i = v3 as usize;
+                        if (stamp[v3i] & (MITM_EPOCH_MASK | MITM_IN_V0)) == in_tag {
+                            if let Some(limit) = cap {
+                                if cycles.len() >= limit {
+                                    return true;
+                                }
+                            }
+                            cycles.push(DetectedCycle {
+                                vertices: vec![v0, v1i, v2i, v3i],
+                                edge_ids: Vec::new(),
+                                length: 4,
+                                min_amount: 0.0,
+                                total_amount: 0.0,
+                                duration_seconds: 0,
+                            });
+                        }
+                    }
+                }
+            }
+        }
     }
+
+    false
 }
 
 struct SimpleCycleDfsCtx<'a> {
@@ -667,11 +933,12 @@ fn run_simple_cycle_range(
         if truncated {
             break;
         }
+        let v0_u32 = v0 as u32;
         let out_slice = &adj.out_targets[adj.out_offsets[v0]..adj.out_offsets[v0 + 1]];
         let in_slice = &adj.in_sources[adj.in_offsets[v0]..adj.in_offsets[v0 + 1]];
 
-        if out_slice.last().copied().unwrap_or(0) <= v0
-            || in_slice.last().copied().unwrap_or(0) <= v0
+        if out_slice.last().copied().unwrap_or(0) <= v0_u32
+            || in_slice.last().copied().unwrap_or(0) <= v0_u32
         {
             continue;
         }
@@ -698,12 +965,13 @@ fn run_simple_cycle_range(
                 continue;
             }
             let preds = &adj.in_sources[adj.in_offsets[cur]..adj.in_offsets[cur + 1]];
-            let start = preds.partition_point(|&p| p <= v0);
+            let start = preds.partition_point(|&p| p <= v0_u32);
             for &p in &preds[start..] {
-                if dist_epoch[p] != cur_epoch {
-                    dist_epoch[p] = cur_epoch;
-                    dist_val[p] = d + 1;
-                    bfs_queue.push(p);
+                let pi = p as usize;
+                if dist_epoch[pi] != cur_epoch {
+                    dist_epoch[pi] = cur_epoch;
+                    dist_val[pi] = d + 1;
+                    bfs_queue.push(pi);
                 }
             }
         }
@@ -738,35 +1006,42 @@ fn detect_cycles_topological(
     num_threads: usize,
 ) -> Result<CycleReport> {
     let n = graph.num_vertices();
-    let adj = build_simple_adjacency(graph);
+    let adj = build_simple_adjacency(graph, num_threads)?;
 
     let threads = if n >= 1024 {
         resolve_motif_threads(num_threads, n / 256)
     } else {
         1
     };
+    let use_mitm4 = config.max_length <= 4;
 
     let (cycles, truncated) = if threads <= 1 {
-        let mut dist_epoch = vec![0_u32; n];
-        let mut dist_val = vec![0_u32; n];
-        let mut epoch = 0_u32;
-        let mut bfs_queue: Vec<usize> = Vec::with_capacity(256);
-        let mut on_path = vec![false; n];
-        let mut path = Vec::with_capacity(config.max_length);
         let mut cycles = Vec::new();
-        let truncated = run_simple_cycle_range(
-            0,
-            n,
-            &adj,
-            config,
-            &mut dist_epoch,
-            &mut dist_val,
-            &mut epoch,
-            &mut bfs_queue,
-            &mut on_path,
-            &mut path,
-            &mut cycles,
-        );
+        let truncated = if use_mitm4 {
+            let mut stamp = vec![0_u16; n];
+            let mut epoch = 0_u16;
+            run_simple_cycle_range_mitm4(0, n, &adj, config, &mut stamp, &mut epoch, &mut cycles)
+        } else {
+            let mut dist_epoch = vec![0_u32; n];
+            let mut dist_val = vec![0_u32; n];
+            let mut epoch = 0_u32;
+            let mut bfs_queue: Vec<usize> = Vec::with_capacity(256);
+            let mut on_path = vec![false; n];
+            let mut path = Vec::with_capacity(config.max_length);
+            run_simple_cycle_range(
+                0,
+                n,
+                &adj,
+                config,
+                &mut dist_epoch,
+                &mut dist_val,
+                &mut epoch,
+                &mut bfs_queue,
+                &mut on_path,
+                &mut path,
+                &mut cycles,
+            )
+        };
         (cycles, truncated)
     } else if let Some(cap) = config.max_cycles {
         let num_blocks = (threads * 8).min(n);
@@ -789,27 +1064,41 @@ fn detect_cycles_topological(
                     let v_start = b * block_size;
                     let v_end = (v_start + block_size).min(n);
                     handles.push(scope.spawn(move || {
-                        let mut dist_epoch = vec![0_u32; n];
-                        let mut dist_val = vec![0_u32; n];
-                        let mut epoch = 0_u32;
-                        let mut bfs_queue: Vec<usize> = Vec::with_capacity(256);
-                        let mut on_path = vec![false; n];
-                        let mut path = Vec::with_capacity(wave_cfg.max_length);
                         let mut local_cycles = Vec::new();
                         let local_trunc = if v_start < v_end {
-                            run_simple_cycle_range(
-                                v_start,
-                                v_end,
-                                adj_ref,
-                                &wave_cfg,
-                                &mut dist_epoch,
-                                &mut dist_val,
-                                &mut epoch,
-                                &mut bfs_queue,
-                                &mut on_path,
-                                &mut path,
-                                &mut local_cycles,
-                            )
+                            if use_mitm4 {
+                                let mut stamp = vec![0_u16; n];
+                                let mut epoch = 0_u16;
+                                run_simple_cycle_range_mitm4(
+                                    v_start,
+                                    v_end,
+                                    adj_ref,
+                                    &wave_cfg,
+                                    &mut stamp,
+                                    &mut epoch,
+                                    &mut local_cycles,
+                                )
+                            } else {
+                                let mut dist_epoch = vec![0_u32; n];
+                                let mut dist_val = vec![0_u32; n];
+                                let mut epoch = 0_u32;
+                                let mut bfs_queue: Vec<usize> = Vec::with_capacity(256);
+                                let mut on_path = vec![false; n];
+                                let mut path = Vec::with_capacity(wave_cfg.max_length);
+                                run_simple_cycle_range(
+                                    v_start,
+                                    v_end,
+                                    adj_ref,
+                                    &wave_cfg,
+                                    &mut dist_epoch,
+                                    &mut dist_val,
+                                    &mut epoch,
+                                    &mut bfs_queue,
+                                    &mut on_path,
+                                    &mut path,
+                                    &mut local_cycles,
+                                )
+                            }
                         } else {
                             false
                         };
@@ -855,35 +1144,59 @@ fn detect_cycles_topological(
             let mut handles = Vec::with_capacity(threads);
             for tid in 0..threads {
                 handles.push(scope.spawn(move || {
-                    let mut dist_epoch = vec![0_u32; n];
-                    let mut dist_val = vec![0_u32; n];
-                    let mut epoch = 0_u32;
-                    let mut bfs_queue: Vec<usize> = Vec::with_capacity(256);
-                    let mut on_path = vec![false; n];
-                    let mut path = Vec::with_capacity(config.max_length);
                     let mut local_blocks: Vec<(usize, Vec<DetectedCycle>)> = Vec::new();
-                    let mut b = tid;
-                    while b < num_blocks {
-                        let v_start = b * block_size;
-                        let v_end = (v_start + block_size).min(n);
-                        let mut local_cycles = Vec::new();
-                        if v_start < v_end {
-                            let _ = run_simple_cycle_range(
-                                v_start,
-                                v_end,
-                                adj_ref,
-                                config,
-                                &mut dist_epoch,
-                                &mut dist_val,
-                                &mut epoch,
-                                &mut bfs_queue,
-                                &mut on_path,
-                                &mut path,
-                                &mut local_cycles,
-                            );
+                    if use_mitm4 {
+                        let mut stamp = vec![0_u16; n];
+                        let mut epoch = 0_u16;
+                        let mut b = tid;
+                        while b < num_blocks {
+                            let v_start = b * block_size;
+                            let v_end = (v_start + block_size).min(n);
+                            let mut local_cycles = Vec::new();
+                            if v_start < v_end {
+                                let _ = run_simple_cycle_range_mitm4(
+                                    v_start,
+                                    v_end,
+                                    adj_ref,
+                                    config,
+                                    &mut stamp,
+                                    &mut epoch,
+                                    &mut local_cycles,
+                                );
+                            }
+                            local_blocks.push((b, local_cycles));
+                            b += threads;
                         }
-                        local_blocks.push((b, local_cycles));
-                        b += threads;
+                    } else {
+                        let mut dist_epoch = vec![0_u32; n];
+                        let mut dist_val = vec![0_u32; n];
+                        let mut epoch = 0_u32;
+                        let mut bfs_queue: Vec<usize> = Vec::with_capacity(256);
+                        let mut on_path = vec![false; n];
+                        let mut path = Vec::with_capacity(config.max_length);
+                        let mut b = tid;
+                        while b < num_blocks {
+                            let v_start = b * block_size;
+                            let v_end = (v_start + block_size).min(n);
+                            let mut local_cycles = Vec::new();
+                            if v_start < v_end {
+                                let _ = run_simple_cycle_range(
+                                    v_start,
+                                    v_end,
+                                    adj_ref,
+                                    config,
+                                    &mut dist_epoch,
+                                    &mut dist_val,
+                                    &mut epoch,
+                                    &mut bfs_queue,
+                                    &mut on_path,
+                                    &mut path,
+                                    &mut local_cycles,
+                                );
+                            }
+                            local_blocks.push((b, local_cycles));
+                            b += threads;
+                        }
                     }
                     local_blocks
                 }));
@@ -915,11 +1228,13 @@ fn dfs_simple_cycle(ctx: &mut SimpleCycleDfsCtx<'_>, u: usize) {
     if ctx.truncated {
         return;
     }
+    let root_u32 = ctx.root as u32;
     let depth = ctx.path.len();
     let succs = &ctx.adj.out_targets[ctx.adj.out_offsets[u]..ctx.adj.out_offsets[u + 1]];
-    let start = succs.partition_point(|&w| w < ctx.root);
+    let start = succs.partition_point(|&w| w < root_u32);
 
-    for &w in &succs[start..] {
+    for &w_u32 in &succs[start..] {
+        let w = w_u32 as usize;
         if w == ctx.root {
             if depth >= ctx.config.min_length && depth <= ctx.config.max_length {
                 if let Some(cap) = ctx.config.max_cycles {
@@ -1365,18 +1680,32 @@ fn dfs_layering(
 
     let o_start = ctx.out_offsets[u];
     let o_end = ctx.out_offsets[u + 1];
+    if o_start == o_end {
+        return;
+    }
     let out_eids = &ctx.out_edge_ids[o_start..o_end];
     let out_dsts = &ctx.out_targets[o_start..o_end];
+    if ctx.all_timestamps[out_eids[out_eids.len() - 1]] < t_prev
+        || ctx.all_timestamps[out_eids[0]] > max_t
+    {
+        return;
+    }
     let lo = out_eids.partition_point(|&eid| ctx.all_timestamps[eid] < t_prev);
-    let hi = out_eids.partition_point(|&eid| ctx.all_timestamps[eid] <= max_t);
+    let hi = lo + out_eids[lo..].partition_point(|&eid| ctx.all_timestamps[eid] <= max_t);
 
     let min_w = w_prev * (ctx.config.min_hop_retention * (1.0 - 1.0e-12));
     let max_w = w_prev * (ctx.config.max_hop_retention * (1.0 + 1.0e-12));
+    let use_bitmap = !ctx.on_path.is_empty();
 
     for idx in lo..hi {
         let eid = out_eids[idx];
         let w_node = out_dsts[idx];
-        if ctx.on_path[w_node] {
+        let seen = if use_bitmap {
+            ctx.on_path[w_node]
+        } else {
+            ctx.path_vertices.contains(&w_node)
+        };
+        if seen {
             continue;
         }
         let amount = ctx.all_amounts[eid];
@@ -1389,13 +1718,17 @@ fn dfs_layering(
         }
         let ts = ctx.all_timestamps[eid];
 
-        ctx.on_path[w_node] = true;
+        if use_bitmap {
+            ctx.on_path[w_node] = true;
+        }
         ctx.path_vertices.push(w_node);
         ctx.path_edges.push(eid);
         dfs_layering(ctx, w_node, t0, ts, w0, amount);
         ctx.path_edges.pop();
         ctx.path_vertices.pop();
-        ctx.on_path[w_node] = false;
+        if use_bitmap {
+            ctx.on_path[w_node] = false;
+        }
         if ctx.truncated {
             return;
         }

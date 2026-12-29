@@ -101,6 +101,18 @@ impl NeumaierSum {
     pub fn total(&self) -> f64 {
         self.sum + self.compensation
     }
+
+    /// Returns raw `(sum, compensation)` parts for lock-free atomic reduction buffers.
+    #[inline]
+    pub(crate) const fn parts(&self) -> (f64, f64) {
+        (self.sum, self.compensation)
+    }
+
+    /// Reconstructs an accumulator from raw `(sum, compensation)` parts.
+    #[inline]
+    pub(crate) const fn from_parts(sum: f64, compensation: f64) -> Self {
+        Self { sum, compensation }
+    }
 }
 
 /// Welford (1962) single-pass numerically stable online mean, variance, min, and max tracker.

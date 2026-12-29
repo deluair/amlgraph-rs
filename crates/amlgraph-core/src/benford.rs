@@ -579,14 +579,15 @@ fn accumulate_benford_chunk(values: &[f64], config: &BenfordConfig) -> BenfordCh
             FilterOutcome::Valid(x) => {
                 acc.used_count += 1;
                 let l10 = x.log10();
-                let d12 = extract_first_two_digits_with_log10(x, l10);
+                let exp_f = l10.floor();
+                let d12 = extract_first_two_digits_with_log10_floor(x, exp_f);
                 let d1 = d12 / 10;
                 let d2 = d12 % 10;
                 acc.counts_d1[usize::from(d1 - 1)] += 1;
                 acc.counts_d2[usize::from(d2)] += 1;
                 acc.counts_d12[usize::from(d12 - 10)] += 1;
 
-                let m = extract_mantissa_from_log10(l10);
+                let m = extract_mantissa_with_floor(l10, exp_f);
                 let (sin_v, cos_v) = (std::f64::consts::TAU * m).sin_cos();
                 acc.cos_acc.add(cos_v);
                 acc.sin_acc.add(sin_v);
@@ -639,14 +640,14 @@ pub(crate) fn first_digit_mad_from_edge_slices(
 /// for any strictly positive finite `f64`, immune to binary floating-point boundary artifacts.
 #[inline]
 pub(crate) fn extract_first_two_digits(x: f64) -> u8 {
-    extract_first_two_digits_with_log10(x, x.log10())
+    extract_first_two_digits_with_log10_floor(x, x.log10().floor())
 }
 
 #[inline]
-fn extract_first_two_digits_with_log10(x: f64, l10: f64) -> u8 {
+fn extract_first_two_digits_with_log10_floor(x: f64, exp_f: f64) -> u8 {
     // Fast path for normal values safely away from integer digit boundaries.
     if (1.0e-290..1.0e290).contains(&x) {
-        let exp = l10.floor() as i32;
+        let exp = exp_f as i32;
         let abs_exp = exp.unsigned_abs() as usize;
         let scaled = if abs_exp < EXACT_POW10.len() {
             if exp >= 0 {
@@ -685,12 +686,13 @@ fn extract_first_two_digits_with_log10(x: f64, l10: f64) -> u8 {
 /// snapping exact decimal powers of 10 cleanly to `0.0`.
 #[inline]
 fn extract_mantissa_from_log10(l10: f64) -> f64 {
-    let nearest = l10.round();
-    if (l10 - nearest).abs() < 1.0e-14 {
-        return 0.0;
-    }
-    let m = l10 - l10.floor();
-    if !(0.0..1.0).contains(&m) {
+    extract_mantissa_with_floor(l10, l10.floor())
+}
+
+#[inline]
+fn extract_mantissa_with_floor(l10: f64, exp_f: f64) -> f64 {
+    let m = l10 - exp_f;
+    if !(1.0e-14..=(1.0 - 1.0e-14)).contains(&m) {
         0.0
     } else {
         m

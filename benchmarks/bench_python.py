@@ -1592,6 +1592,9 @@ def main() -> None:
                 num_trees=args.trees,
             )
 
+    if "scale" in ds_out:
+        out["scale_ms_median"] = float(ds_out["scale"]["median_ms"])  # type: ignore[index]
+
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
     summary = {
@@ -1603,7 +1606,7 @@ def main() -> None:
         }
         for k, v in ds_out.items()
     }
-    print(json.dumps({"output": str(args.output), "summary": summary}, indent=2))
+    print(json.dumps({"output": str(args.output), "scale_ms_median": out.get("scale_ms_median"), "summary": summary}, indent=2))
 
 
 if __name__ == "__main__":

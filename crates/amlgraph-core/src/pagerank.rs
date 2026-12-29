@@ -3,6 +3,8 @@
 //! Reference: `docs/MATH_SPEC.md`, Section 4; Page et al. (1999); Haveliwala (2002).
 
 use std::cmp::Ordering;
+use std::hint;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering as AtomicOrdering};
 use std::thread;
 
 use crate::error::{AmlgraphError, Result};
@@ -11,6 +13,81 @@ use crate::linalg::NeumaierSum;
 
 /// Fixed block granularity for thread-invariant parallel vector normalization and $L_1$ residuals.
 const NORM_BLOCK_SIZE: usize = 4096;
+/// Maximum CSC column length that uses 4-way unrolled FMA accumulation (non-negative terms).
+/// Worst-case rounding error for `<= 64` non-negative terms in `[0, 1]` is `< 1e-14`.
+const FMA_DOT_MAX_DEG: usize = 64;
+/// Spin iterations before yielding in the sense-reversing persistent worker barrier.
+const BARRIER_SPIN_LIMIT: u32 = 4096;
+/// Dangling-node threshold below which every worker sums dangling mass locally, skipping Barrier 4.
+const DANGLING_LOCAL_LIMIT: usize = 256;
+
+/// Lock-free, safe-Rust sense-reversing barrier for persistent `std::thread::scope` workers.
+struct SpinBarrier {
+    remaining: AtomicUsize,
+    sense: AtomicUsize,
+    parties: usize,
+}
+
+impl SpinBarrier {
+    #[inline]
+    fn new(parties: usize) -> Self {
+        Self {
+            remaining: AtomicUsize::new(parties),
+            sense: AtomicUsize::new(0),
+            parties,
+        }
+    }
+
+    #[inline]
+    fn wait(&self, local_sense: &mut usize) {
+        let target = *local_sense ^ 1;
+        *local_sense = target;
+        if self.remaining.fetch_sub(1, AtomicOrdering::AcqRel) == 1 {
+            // All parties have arrived; reset counter before releasing waiters.
+            self.remaining.store(self.parties, AtomicOrdering::Relaxed);
+            self.sense.store(target, AtomicOrdering::Release);
+        } else {
+            let mut spins = 0_u32;
+            while self.sense.load(AtomicOrdering::Acquire) != target {
+                if spins < BARRIER_SPIN_LIMIT {
+                    hint::spin_loop();
+                    spins += 1;
+                } else {
+                    thread::yield_now();
+                }
+            }
+        }
+    }
+}
+
+#[inline]
+fn atomic_load_f64(slot: &AtomicU64) -> f64 {
+    f64::from_bits(slot.load(AtomicOrdering::Relaxed))
+}
+
+#[inline]
+fn atomic_store_f64(slot: &AtomicU64, val: f64) {
+    slot.store(val.to_bits(), AtomicOrdering::Relaxed);
+}
+
+#[inline]
+fn store_neumaier_pair(pair: &[AtomicU64; 2], acc: NeumaierSum) {
+    let (sum, comp) = acc.parts();
+    atomic_store_f64(&pair[0], sum);
+    atomic_store_f64(&pair[1], comp);
+}
+
+#[inline]
+fn load_merge_neumaier_pairs(pairs: &[[AtomicU64; 2]]) -> f64 {
+    let mut total = NeumaierSum::new();
+    for pair in pairs {
+        total.merge(NeumaierSum::from_parts(
+            atomic_load_f64(&pair[0]),
+            atomic_load_f64(&pair[1]),
+        ));
+    }
+    total.total()
+}
 
 /// Transition probability construction rule over the transaction multigraph.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -353,15 +430,16 @@ fn build_personalization_vector(n: usize, seeds: &[PprSeed]) -> Result<Vec<f64>>
 #[derive(Debug, Clone)]
 struct CollapsedCscTransition {
     col_offsets: Vec<usize>,
-    col_sources: Vec<usize>,
+    col_sources: Vec<u32>,
     col_probs: Vec<f64>,
     dangling_nodes: Vec<usize>,
 }
 
 struct CollapsedChunk {
-    trip_u: Vec<usize>,
-    trip_v: Vec<usize>,
+    trip_u: Vec<u32>,
+    trip_v: Vec<u32>,
     trip_p: Vec<f64>,
+    in_deg_local: Vec<u32>,
     dangling_nodes: Vec<usize>,
 }
 
@@ -374,13 +452,14 @@ fn collapse_vertex_range(
     out_edge_ids: &[usize],
     out_targets: &[usize],
 ) -> CollapsedChunk {
+    let num_vertices = out_offsets.len().saturating_sub(1);
     let est_edges = out_offsets[u_end] - out_offsets[u_start];
-    let mut trip_u: Vec<usize> = Vec::with_capacity(est_edges);
-    let mut trip_v: Vec<usize> = Vec::with_capacity(est_edges);
+    let mut trip_u: Vec<u32> = Vec::with_capacity(est_edges);
+    let mut trip_v: Vec<u32> = Vec::with_capacity(est_edges);
     let mut trip_p: Vec<f64> = Vec::with_capacity(est_edges);
+    let mut in_deg_local = vec![0_u32; num_vertices];
     let mut dangling_nodes = Vec::new();
     let mut row_buf: Vec<(usize, f64)> = Vec::new();
-    let mut merged: Vec<(usize, f64)> = Vec::new();
 
     for u in u_start..u_end {
         let start = out_offsets[u];
@@ -390,6 +469,7 @@ fn collapse_vertex_range(
             dangling_nodes.push(u);
             continue;
         }
+        let u32_id = u as u32;
 
         // Fast path for degree-1 vertices (common in sparse retail/vendor graphs).
         if deg == 1 {
@@ -399,9 +479,75 @@ fn collapse_vertex_range(
                 EdgeWeightMode::UnweightedMultigraph | EdgeWeightMode::UnweightedSimple => 1.0,
             };
             if w > 0.0 {
-                trip_u.push(u);
-                trip_v.push(dst);
+                trip_u.push(u32_id);
+                trip_v.push(dst as u32);
                 trip_p.push(1.0);
+                in_deg_local[dst] += 1;
+            } else {
+                dangling_nodes.push(u);
+            }
+            continue;
+        }
+
+        // Fast path for degree-2 vertices (skips sort_unstable_by_key overhead).
+        if deg == 2 {
+            let mut d0 = out_targets[start];
+            let mut d1 = out_targets[start + 1];
+            let mut w0 = match weight_mode {
+                EdgeWeightMode::AmountWeighted => all_amounts[out_edge_ids[start]],
+                EdgeWeightMode::UnweightedMultigraph | EdgeWeightMode::UnweightedSimple => 1.0,
+            };
+            let mut w1 = match weight_mode {
+                EdgeWeightMode::AmountWeighted => all_amounts[out_edge_ids[start + 1]],
+                EdgeWeightMode::UnweightedMultigraph | EdgeWeightMode::UnweightedSimple => 1.0,
+            };
+            if d0 == d1 {
+                let sum = match weight_mode {
+                    EdgeWeightMode::AmountWeighted => {
+                        let mx = w0.max(w1);
+                        if mx > 1.0e290 || (mx > 0.0 && mx < 1.0e-290) {
+                            (w0 / mx) + (w1 / mx)
+                        } else {
+                            w0 + w1
+                        }
+                    }
+                    EdgeWeightMode::UnweightedMultigraph => 2.0,
+                    EdgeWeightMode::UnweightedSimple => 1.0,
+                };
+                if sum > 0.0 && sum.is_finite() {
+                    trip_u.push(u32_id);
+                    trip_v.push(d0 as u32);
+                    trip_p.push(1.0);
+                    in_deg_local[d0] += 1;
+                } else {
+                    dangling_nodes.push(u);
+                }
+                continue;
+            }
+            if d0 > d1 {
+                std::mem::swap(&mut d0, &mut d1);
+                std::mem::swap(&mut w0, &mut w1);
+            }
+            let mx = w0.max(w1);
+            let (sw0, sw1) = if mx > 1.0e290 || (mx > 0.0 && mx < 1.0e-290) {
+                (w0 / mx, w1 / mx)
+            } else {
+                (w0, w1)
+            };
+            let row_sum = sw0 + sw1;
+            if row_sum > 0.0 && row_sum.is_finite() {
+                if sw0 > 0.0 {
+                    trip_u.push(u32_id);
+                    trip_v.push(d0 as u32);
+                    trip_p.push(sw0 / row_sum);
+                    in_deg_local[d0] += 1;
+                }
+                if sw1 > 0.0 {
+                    trip_u.push(u32_id);
+                    trip_v.push(d1 as u32);
+                    trip_p.push(sw1 / row_sum);
+                    in_deg_local[d1] += 1;
+                }
             } else {
                 dangling_nodes.push(u);
             }
@@ -412,30 +558,38 @@ fn collapse_vertex_range(
         let out_dsts = &out_targets[start..end];
 
         row_buf.clear();
-        for (&eid, &dst) in out_eids.iter().zip(out_dsts.iter()) {
+        let mut max_edge_w = 0.0_f64;
+        let mut sorted = true;
+        let mut prev_dst = 0_usize;
+        for (idx, (&eid, &dst)) in out_eids.iter().zip(out_dsts.iter()).enumerate() {
             let w = match weight_mode {
                 EdgeWeightMode::AmountWeighted => all_amounts[eid],
                 EdgeWeightMode::UnweightedMultigraph | EdgeWeightMode::UnweightedSimple => 1.0,
             };
-            row_buf.push((dst, w));
-        }
-        row_buf.sort_unstable_by_key(|&(dst, _)| dst);
-
-        merged.clear();
-        let mut row_sum_acc = NeumaierSum::new();
-        let mut max_edge_w = 0.0_f64;
-        for &(_, w) in &row_buf {
             if w > max_edge_w {
                 max_edge_w = w;
             }
+            if idx > 0 && dst < prev_dst {
+                sorted = false;
+            }
+            prev_dst = dst;
+            row_buf.push((dst, w));
         }
+        if !sorted {
+            row_buf.sort_unstable_by_key(|&(dst, _)| dst);
+        }
+
+        // In-place compaction inside `row_buf` avoids allocating or touching a second `merged` buffer.
         let scale_row = max_edge_w > 1.0e290 || (max_edge_w > 0.0 && max_edge_w < 1.0e-290);
+        let mut row_sum_acc = NeumaierSum::new();
+        let mut write_idx = 0_usize;
         let mut i = 0_usize;
-        while i < row_buf.len() {
+        let len = row_buf.len();
+        while i < len {
             let dst = row_buf[i].0;
             let mut pair_acc = NeumaierSum::new();
             let mut count = 0_usize;
-            while i < row_buf.len() && row_buf[i].0 == dst {
+            while i < len && row_buf[i].0 == dst {
                 let w_val = if scale_row {
                     row_buf[i].1 / max_edge_w
                 } else {
@@ -452,7 +606,8 @@ fn collapse_vertex_range(
             };
             if pair_weight > 0.0 {
                 row_sum_acc.add(pair_weight);
-                merged.push((dst, pair_weight));
+                row_buf[write_idx] = (dst, pair_weight);
+                write_idx += 1;
             }
         }
 
@@ -461,10 +616,12 @@ fn collapse_vertex_range(
             dangling_nodes.push(u);
             continue;
         }
-        for &(dst, w) in &merged {
-            trip_u.push(u);
-            trip_v.push(dst);
-            trip_p.push(w / row_sum);
+        let inv_row_sum = 1.0 / row_sum;
+        for &(dst, w) in &row_buf[..write_idx] {
+            trip_u.push(u32_id);
+            trip_v.push(dst as u32);
+            trip_p.push(w * inv_row_sum);
+            in_deg_local[dst] += 1;
         }
     }
 
@@ -472,6 +629,7 @@ fn collapse_vertex_range(
         trip_u,
         trip_v,
         trip_p,
+        in_deg_local,
         dangling_nodes,
     }
 }
@@ -482,6 +640,12 @@ fn build_collapsed_csc(
     requested_threads: usize,
 ) -> Result<CollapsedCscTransition> {
     let n = graph.num_vertices();
+    if n > (u32::MAX as usize) {
+        return Err(AmlgraphError::invalid_param(
+            "num_vertices",
+            "compact u32 CSC index limit exceeded",
+        ));
+    }
     let m = graph.num_edges();
     let all_amounts = graph.all_amounts();
     let out_offsets = graph.out_offsets_slice();
@@ -494,7 +658,6 @@ fn build_collapsed_csc(
         1
     };
 
-    let mut in_deg = vec![0_usize; n];
     let chunks: Vec<CollapsedChunk> = if threads <= 1 {
         vec![collapse_vertex_range(
             0,
@@ -534,23 +697,24 @@ fn build_collapsed_csc(
         })?
     };
 
+    let mut in_deg = vec![0_usize; n];
     let mut nnz = 0_usize;
     let mut dangling_cap = 0_usize;
     for chunk in &chunks {
         nnz += chunk.trip_v.len();
         dangling_cap += chunk.dangling_nodes.len();
-        for &v in &chunk.trip_v {
-            in_deg[v] += 1;
+        for (dst_deg, &loc) in in_deg.iter_mut().zip(chunk.in_deg_local.iter()) {
+            *dst_deg += loc as usize;
         }
     }
 
     let mut col_offsets = Vec::with_capacity(n + 1);
     col_offsets.push(0);
-    for v in 0..n {
-        col_offsets.push(col_offsets[v] + in_deg[v]);
+    for deg in in_deg {
+        col_offsets.push(col_offsets[col_offsets.len() - 1] + deg);
     }
 
-    let mut col_sources = vec![0_usize; nnz];
+    let mut col_sources = vec![0_u32; nnz];
     let mut col_probs = vec![0.0_f64; nnz];
     let mut cursor = col_offsets[..n].to_vec();
     let mut dangling_nodes = Vec::with_capacity(dangling_cap);
@@ -559,12 +723,17 @@ fn build_collapsed_csc(
     // guaranteeing each CSC column is sorted ascending by `u` for bit-identical pull-SpMV sums.
     for chunk in chunks {
         dangling_nodes.extend(chunk.dangling_nodes);
-        for idx in 0..chunk.trip_u.len() {
-            let v = chunk.trip_v[idx];
-            let pos = cursor[v];
-            col_sources[pos] = chunk.trip_u[idx];
-            col_probs[pos] = chunk.trip_p[idx];
-            cursor[v] = pos + 1;
+        for ((&u, &v), &p) in chunk
+            .trip_u
+            .iter()
+            .zip(chunk.trip_v.iter())
+            .zip(chunk.trip_p.iter())
+        {
+            let vi = v as usize;
+            let pos = cursor[vi];
+            col_sources[pos] = u;
+            col_probs[pos] = p;
+            cursor[vi] = pos + 1;
         }
     }
 
@@ -638,26 +807,23 @@ fn solve_power_iteration_csc(
     let num_threads = resolve_threads(config.num_threads, n, csc.col_sources.len());
     let spmv_ranges = compute_work_balanced_ranges(&csc.col_offsets, num_threads);
 
-    let mut r_curr = match v_dist {
-        TeleportDist::Uniform(inv_n) => vec![inv_n; n],
-        TeleportDist::Custom(v_vec) => v_vec.to_vec(),
-    };
-    let mut r_next = vec![0.0_f64; n];
+    if spmv_ranges.len() <= 1 {
+        let mut r_curr = match v_dist {
+            TeleportDist::Uniform(inv_n) => vec![inv_n; n],
+            TeleportDist::Custom(v_vec) => v_vec.to_vec(),
+        };
+        let mut r_next = vec![0.0_f64; n];
+        let mut dangling_mass = sum_indexed_4x(&r_curr, &csc.dangling_nodes);
+        let num_norm_blocks = n.div_ceil(NORM_BLOCK_SIZE);
+        let mut block_sums = vec![NeumaierSum::new(); num_norm_blocks];
 
-    let mut dangling_mass = sum_indexed_4x(&r_curr, &csc.dangling_nodes);
+        let mut iterations = 0_usize;
+        let mut residual_l1 = f64::INFINITY;
+        let mut converged = false;
 
-    let num_norm_blocks = n.div_ceil(NORM_BLOCK_SIZE);
-    let mut block_sums = vec![NeumaierSum::new(); num_norm_blocks];
-
-    let mut iterations = 0_usize;
-    let mut residual_l1 = f64::INFINITY;
-    let mut converged = false;
-
-    for iter in 1..=config.max_iterations {
-        iterations = iter;
-        let alpha_dangling = alpha * dangling_mass;
-
-        if spmv_ranges.len() <= 1 {
+        for iter in 1..=config.max_iterations {
+            iterations = iter;
+            let alpha_dangling = alpha * dangling_mass;
             pull_spmv_chunk(
                 0,
                 &mut r_next,
@@ -669,68 +835,281 @@ fn solve_power_iteration_csc(
                 alpha_dangling,
                 one_minus_alpha,
             );
-        } else {
-            let r_curr_ref: &[f64] = &r_curr;
-            let csc_ref = csc;
-            thread::scope(|scope| {
-                let mut rem_out: &mut [f64] = &mut r_next;
-                for &(start, end) in &spmv_ranges {
-                    let len = end - start;
-                    let (chunk, next_rem) = rem_out.split_at_mut(len);
-                    rem_out = next_rem;
-                    scope.spawn(move || {
-                        pull_spmv_chunk(
-                            start,
-                            chunk,
-                            r_curr_ref,
-                            csc_ref,
-                            v_dist,
-                            d_dist,
-                            alpha,
-                            alpha_dangling,
-                            one_minus_alpha,
-                        );
-                    });
-                }
-            });
+            for (chunk, out) in r_next.chunks(NORM_BLOCK_SIZE).zip(block_sums.iter_mut()) {
+                *out = sum_slice_4x(chunk);
+            }
+            let mut sum_acc = NeumaierSum::new();
+            for &bs in &block_sums {
+                sum_acc.merge(bs);
+            }
+            let sum_r = sum_acc.total();
+            let scale = if sum_r > 0.0 { 1.0 / sum_r } else { 1.0 };
+
+            for ((n_chunk, c_chunk), out) in r_next
+                .chunks_mut(NORM_BLOCK_SIZE)
+                .zip(r_curr.chunks(NORM_BLOCK_SIZE))
+                .zip(block_sums.iter_mut())
+            {
+                *out = scale_and_residual_slice_4x(n_chunk, c_chunk, scale);
+            }
+            let mut res_acc = NeumaierSum::new();
+            for &br in &block_sums {
+                res_acc.merge(br);
+            }
+            residual_l1 = res_acc.total();
+            dangling_mass = sum_indexed_4x(&r_next, &csc.dangling_nodes);
+            std::mem::swap(&mut r_curr, &mut r_next);
+
+            if residual_l1 <= config.tolerance {
+                converged = true;
+                break;
+            }
         }
 
-        // Thread-invariant block-parallel Neumaier L1 sum.
-        compute_block_sums(&r_next, num_threads, &mut block_sums);
-        let mut sum_acc = NeumaierSum::new();
-        for &bs in &block_sums {
-            sum_acc.merge(bs);
-        }
-        let sum_r = sum_acc.total();
-        let scale = if sum_r > 0.0 { 1.0 / sum_r } else { 1.0 };
-
-        // Fused thread-invariant block-parallel scaling + L1 step residual.
-        scale_and_residual_blocks(&mut r_next, &r_curr, scale, num_threads, &mut block_sums);
-        let mut res_acc = NeumaierSum::new();
-        for &br in &block_sums {
-            res_acc.merge(br);
-        }
-        residual_l1 = res_acc.total();
-
-        dangling_mass = sum_indexed_4x(&r_next, &csc.dangling_nodes);
-
-        std::mem::swap(&mut r_curr, &mut r_next);
-
-        if residual_l1 <= config.tolerance {
-            converged = true;
-            break;
-        }
+        return Ok(PageRankResult {
+            scores: r_curr,
+            iterations,
+            residual_l1,
+            error_bound_l1: contraction_factor * residual_l1,
+            converged,
+            dangling_mass,
+        });
     }
 
-    let error_bound_l1 = contraction_factor * residual_l1;
+    // Persistent safe-Rust worker pool: spawns OS threads ONCE per solve instead of 3x per iteration!
+    let workers = spmv_ranges.len();
+    let num_norm_blocks = n.div_ceil(NORM_BLOCK_SIZE);
+    let blocks_per_worker = num_norm_blocks.div_ceil(workers);
+
+    let buf_a: Vec<AtomicU64> = match v_dist {
+        TeleportDist::Uniform(inv_n) => (0..n).map(|_| AtomicU64::new(inv_n.to_bits())).collect(),
+        TeleportDist::Custom(v_vec) => v_vec.iter().map(|&v| AtomicU64::new(v.to_bits())).collect(),
+    };
+    let buf_b: Vec<AtomicU64> = (0..n).map(|_| AtomicU64::new(0)).collect();
+    let block_sums: [Vec<[AtomicU64; 2]>; 2] = [
+        (0..num_norm_blocks)
+            .map(|_| [AtomicU64::new(0), AtomicU64::new(0)])
+            .collect(),
+        (0..num_norm_blocks)
+            .map(|_| [AtomicU64::new(0), AtomicU64::new(0)])
+            .collect(),
+    ];
+    let block_res: [Vec<[AtomicU64; 2]>; 2] = [
+        (0..num_norm_blocks)
+            .map(|_| [AtomicU64::new(0), AtomicU64::new(0)])
+            .collect(),
+        (0..num_norm_blocks)
+            .map(|_| [AtomicU64::new(0), AtomicU64::new(0)])
+            .collect(),
+    ];
+    let local_dangling = csc.dangling_nodes.len() <= DANGLING_LOCAL_LIMIT;
+    let dangling_buf: [AtomicU64; 2] = [
+        AtomicU64::new(sum_indexed_atomic_4x(&buf_a, &csc.dangling_nodes).to_bits()),
+        AtomicU64::new(0),
+    ];
+    let barrier = SpinBarrier::new(workers);
+    let max_iterations = config.max_iterations;
+    let tolerance = config.tolerance;
+
+    let buf_a_ref = &buf_a;
+    let buf_b_ref = &buf_b;
+    let block_sums_ref = &block_sums;
+    let block_res_ref = &block_res;
+    let dangling_buf_ref = &dangling_buf;
+    let barrier_ref = &barrier;
+    let ranges_ref = &spmv_ranges;
+
+    let (iterations, residual_l1, converged, dangling_mass) = thread::scope(|scope| {
+        let mut handles = Vec::with_capacity(workers);
+        for (tid, &(spmv_start, spmv_end)) in ranges_ref.iter().enumerate() {
+            handles.push(scope.spawn(move || {
+                let norm_b_start = (tid * blocks_per_worker).min(num_norm_blocks);
+                let norm_b_end = (norm_b_start + blocks_per_worker).min(num_norm_blocks);
+                let mut sense = 0_usize;
+                let mut last_iter = 0_usize;
+                let mut last_res = f64::INFINITY;
+                let mut did_converge = false;
+                let mut dang_in = atomic_load_f64(&dangling_buf_ref[0]);
+
+                for iter in 1..=max_iterations {
+                    last_iter = iter;
+                    let parity = (iter - 1) & 1;
+                    let (src, dst) = if parity == 0 {
+                        (buf_a_ref, buf_b_ref)
+                    } else {
+                        (buf_b_ref, buf_a_ref)
+                    };
+                    if !local_dangling {
+                        dang_in = atomic_load_f64(&dangling_buf_ref[parity]);
+                    }
+                    let alpha_dangling = alpha * dang_in;
+
+                    // Phase 1: Work-balanced pull SpMV into `dst`.
+                    pull_spmv_chunk_atomic(
+                        spmv_start,
+                        spmv_end,
+                        src,
+                        dst,
+                        csc,
+                        v_dist,
+                        d_dist,
+                        alpha,
+                        alpha_dangling,
+                        one_minus_alpha,
+                    );
+                    barrier_ref.wait(&mut sense);
+
+                    // Phase 2: Fixed-block Neumaier L1 sum over `dst` (thread-invariant order).
+                    for (b, slot) in block_sums_ref[parity]
+                        .iter()
+                        .enumerate()
+                        .take(norm_b_end)
+                        .skip(norm_b_start)
+                    {
+                        let lo = b * NORM_BLOCK_SIZE;
+                        let hi = (lo + NORM_BLOCK_SIZE).min(n);
+                        let acc = sum_atomic_slice_4x(&dst[lo..hi]);
+                        store_neumaier_pair(slot, acc);
+                    }
+                    barrier_ref.wait(&mut sense);
+
+                    // Every worker merges the tiny block-sum table identically (avoids an extra broadcast barrier).
+                    let sum_r = load_merge_neumaier_pairs(&block_sums_ref[parity]);
+                    let scale = if sum_r > 0.0 { 1.0 / sum_r } else { 1.0 };
+
+                    // Phase 3: Fused scaling + L1 residual.
+                    for (b, slot) in block_res_ref[parity]
+                        .iter()
+                        .enumerate()
+                        .take(norm_b_end)
+                        .skip(norm_b_start)
+                    {
+                        let lo = b * NORM_BLOCK_SIZE;
+                        let hi = (lo + NORM_BLOCK_SIZE).min(n);
+                        let acc =
+                            scale_and_residual_atomic_slice_4x(&dst[lo..hi], &src[lo..hi], scale);
+                        store_neumaier_pair(slot, acc);
+                    }
+                    barrier_ref.wait(&mut sense);
+
+                    let res_l1 = load_merge_neumaier_pairs(&block_res_ref[parity]);
+                    last_res = res_l1;
+                    if local_dangling {
+                        // Every worker reads the small dangling slice directly after Barrier 3 (saves Barrier 4).
+                        dang_in = sum_indexed_atomic_4x(dst, &csc.dangling_nodes);
+                        if res_l1 <= tolerance {
+                            did_converge = true;
+                            break;
+                        }
+                    } else {
+                        if tid == 0 {
+                            let d_new = sum_indexed_atomic_4x(dst, &csc.dangling_nodes);
+                            atomic_store_f64(&dangling_buf_ref[parity ^ 1], d_new);
+                            dang_in = d_new;
+                        }
+                        if res_l1 <= tolerance {
+                            did_converge = true;
+                            break;
+                        }
+                        // Ensure thread 0 published `dangling_buf[parity ^ 1]` before next iter Phase 1.
+                        barrier_ref.wait(&mut sense);
+                    }
+                }
+                (last_iter, last_res, did_converge, dang_in)
+            }));
+        }
+        let mut out = (0_usize, f64::INFINITY, false, 0.0_f64);
+        for (i, h) in handles.into_iter().enumerate() {
+            let res = h.join().unwrap_or((0, f64::INFINITY, false, 0.0));
+            if i == 0 {
+                out = res;
+            }
+        }
+        out
+    });
+
+    // After iteration `iterations`, `dst` was written to `buf_b` when `iterations` is odd, `buf_a` when even.
+    let final_buf = if (iterations & 1) == 1 {
+        &buf_b
+    } else {
+        &buf_a
+    };
+    let scores: Vec<f64> = final_buf.iter().map(atomic_load_f64).collect();
+
     Ok(PageRankResult {
-        scores: r_curr,
+        scores,
         iterations,
         residual_l1,
-        error_bound_l1,
+        error_bound_l1: contraction_factor * residual_l1,
         converged,
         dangling_mass,
     })
+}
+
+#[allow(clippy::too_many_arguments)]
+#[inline]
+fn pull_spmv_chunk_atomic(
+    start_vertex: usize,
+    end_vertex: usize,
+    r_curr: &[AtomicU64],
+    r_next: &[AtomicU64],
+    csc: &CollapsedCscTransition,
+    v_dist: TeleportDist<'_>,
+    d_dist: TeleportDist<'_>,
+    alpha: f64,
+    alpha_dangling: f64,
+    one_minus_alpha: f64,
+) {
+    match (d_dist, v_dist) {
+        (TeleportDist::Uniform(d_unif), TeleportDist::Uniform(v_unif)) => {
+            let base_add = alpha_dangling * d_unif + one_minus_alpha * v_unif;
+            for j in start_vertex..end_vertex {
+                let s = csc.col_offsets[j];
+                let e = csc.col_offsets[j + 1];
+                let col_sum =
+                    spmv_col_dot_atomic_4x(&csc.col_probs[s..e], &csc.col_sources[s..e], r_curr);
+                atomic_store_f64(&r_next[j], alpha * col_sum + base_add);
+            }
+        }
+        (TeleportDist::Uniform(d_unif), TeleportDist::Custom(v_vec)) => {
+            let dang_add = alpha_dangling * d_unif;
+            for j in start_vertex..end_vertex {
+                let s = csc.col_offsets[j];
+                let e = csc.col_offsets[j + 1];
+                let col_sum =
+                    spmv_col_dot_atomic_4x(&csc.col_probs[s..e], &csc.col_sources[s..e], r_curr);
+                atomic_store_f64(
+                    &r_next[j],
+                    alpha * col_sum + dang_add + one_minus_alpha * v_vec[j],
+                );
+            }
+        }
+        (TeleportDist::Custom(d_vec), TeleportDist::Custom(v_vec)) => {
+            for j in start_vertex..end_vertex {
+                let s = csc.col_offsets[j];
+                let e = csc.col_offsets[j + 1];
+                let col_sum =
+                    spmv_col_dot_atomic_4x(&csc.col_probs[s..e], &csc.col_sources[s..e], r_curr);
+                atomic_store_f64(
+                    &r_next[j],
+                    alpha * col_sum + alpha_dangling * d_vec[j] + one_minus_alpha * v_vec[j],
+                );
+            }
+        }
+        (TeleportDist::Custom(d_vec), TeleportDist::Uniform(v_unif)) => {
+            let tele_add = one_minus_alpha * v_unif;
+            for j in start_vertex..end_vertex {
+                let s = csc.col_offsets[j];
+                let e = csc.col_offsets[j + 1];
+                let col_sum =
+                    spmv_col_dot_atomic_4x(&csc.col_probs[s..e], &csc.col_sources[s..e], r_curr);
+                atomic_store_f64(
+                    &r_next[j],
+                    alpha * col_sum + alpha_dangling * d_vec[j] + tele_add,
+                );
+            }
+        }
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -751,11 +1130,9 @@ fn pull_spmv_chunk(
             let base_add = alpha_dangling * d_unif + one_minus_alpha * v_unif;
             for (offset, slot) in out_chunk.iter_mut().enumerate() {
                 let j = start_vertex + offset;
-                let col_sum = spmv_col_dot_4x(
-                    &csc.col_probs[csc.col_offsets[j]..csc.col_offsets[j + 1]],
-                    &csc.col_sources[csc.col_offsets[j]..csc.col_offsets[j + 1]],
-                    r_curr,
-                );
+                let s = csc.col_offsets[j];
+                let e = csc.col_offsets[j + 1];
+                let col_sum = spmv_col_dot_4x(&csc.col_probs[s..e], &csc.col_sources[s..e], r_curr);
                 *slot = alpha * col_sum + base_add;
             }
         }
@@ -763,22 +1140,18 @@ fn pull_spmv_chunk(
             let dang_add = alpha_dangling * d_unif;
             for (offset, slot) in out_chunk.iter_mut().enumerate() {
                 let j = start_vertex + offset;
-                let col_sum = spmv_col_dot_4x(
-                    &csc.col_probs[csc.col_offsets[j]..csc.col_offsets[j + 1]],
-                    &csc.col_sources[csc.col_offsets[j]..csc.col_offsets[j + 1]],
-                    r_curr,
-                );
+                let s = csc.col_offsets[j];
+                let e = csc.col_offsets[j + 1];
+                let col_sum = spmv_col_dot_4x(&csc.col_probs[s..e], &csc.col_sources[s..e], r_curr);
                 *slot = alpha * col_sum + dang_add + one_minus_alpha * v_vec[j];
             }
         }
         (TeleportDist::Custom(d_vec), TeleportDist::Custom(v_vec)) => {
             for (offset, slot) in out_chunk.iter_mut().enumerate() {
                 let j = start_vertex + offset;
-                let col_sum = spmv_col_dot_4x(
-                    &csc.col_probs[csc.col_offsets[j]..csc.col_offsets[j + 1]],
-                    &csc.col_sources[csc.col_offsets[j]..csc.col_offsets[j + 1]],
-                    r_curr,
-                );
+                let s = csc.col_offsets[j];
+                let e = csc.col_offsets[j + 1];
+                let col_sum = spmv_col_dot_4x(&csc.col_probs[s..e], &csc.col_sources[s..e], r_curr);
                 *slot = alpha * col_sum + alpha_dangling * d_vec[j] + one_minus_alpha * v_vec[j];
             }
         }
@@ -786,11 +1159,9 @@ fn pull_spmv_chunk(
             let tele_add = one_minus_alpha * v_unif;
             for (offset, slot) in out_chunk.iter_mut().enumerate() {
                 let j = start_vertex + offset;
-                let col_sum = spmv_col_dot_4x(
-                    &csc.col_probs[csc.col_offsets[j]..csc.col_offsets[j + 1]],
-                    &csc.col_sources[csc.col_offsets[j]..csc.col_offsets[j + 1]],
-                    r_curr,
-                );
+                let s = csc.col_offsets[j];
+                let e = csc.col_offsets[j + 1];
+                let col_sum = spmv_col_dot_4x(&csc.col_probs[s..e], &csc.col_sources[s..e], r_curr);
                 *slot = alpha * col_sum + alpha_dangling * d_vec[j] + tele_add;
             }
         }
@@ -798,13 +1169,33 @@ fn pull_spmv_chunk(
 }
 
 #[inline]
-fn spmv_col_dot_4x(probs: &[f64], sources: &[usize], r_curr: &[f64]) -> f64 {
-    if probs.len() < 4 {
-        let mut acc = NeumaierSum::new();
-        for (&p, &src) in probs.iter().zip(sources.iter()) {
-            acc.add(p * r_curr[src]);
+fn spmv_col_dot_4x(probs: &[f64], sources: &[u32], r_curr: &[f64]) -> f64 {
+    let len = probs.len();
+    if len == 0 {
+        return 0.0;
+    }
+    if len == 1 {
+        return probs[0] * r_curr[sources[0] as usize];
+    }
+    if len <= FMA_DOT_MAX_DEG {
+        // Plain IEEE-754 mul+add avoids baseline x86_64 libm `fma` IFUNC calls while remaining
+        // auto-contracted to hardware FMA when compiled with `+fma` / `target-cpu=native`.
+        let mut s0 = 0.0_f64;
+        let mut s1 = 0.0_f64;
+        let mut s2 = 0.0_f64;
+        let mut s3 = 0.0_f64;
+        let (p_chunks, p_rem) = probs.as_chunks::<4>();
+        let (s_chunks, s_rem) = sources.as_chunks::<4>();
+        for (pc, sc) in p_chunks.iter().zip(s_chunks.iter()) {
+            s0 += pc[0] * r_curr[sc[0] as usize];
+            s1 += pc[1] * r_curr[sc[1] as usize];
+            s2 += pc[2] * r_curr[sc[2] as usize];
+            s3 += pc[3] * r_curr[sc[3] as usize];
         }
-        return acc.total();
+        for (&p, &src) in p_rem.iter().zip(s_rem.iter()) {
+            s0 += p * r_curr[src as usize];
+        }
+        return (s0 + s1) + (s2 + s3);
     }
 
     let mut acc0 = NeumaierSum::new();
@@ -816,13 +1207,64 @@ fn spmv_col_dot_4x(probs: &[f64], sources: &[usize], r_curr: &[f64]) -> f64 {
     let (s_chunks, s_rem) = sources.as_chunks::<4>();
 
     for (pc, sc) in p_chunks.iter().zip(s_chunks.iter()) {
-        acc0.add(pc[0] * r_curr[sc[0]]);
-        acc1.add(pc[1] * r_curr[sc[1]]);
-        acc2.add(pc[2] * r_curr[sc[2]]);
-        acc3.add(pc[3] * r_curr[sc[3]]);
+        acc0.add(pc[0] * r_curr[sc[0] as usize]);
+        acc1.add(pc[1] * r_curr[sc[1] as usize]);
+        acc2.add(pc[2] * r_curr[sc[2] as usize]);
+        acc3.add(pc[3] * r_curr[sc[3] as usize]);
     }
     for (&p, &src) in p_rem.iter().zip(s_rem.iter()) {
-        acc0.add(p * r_curr[src]);
+        acc0.add(p * r_curr[src as usize]);
+    }
+    acc0.merge(acc1);
+    acc2.merge(acc3);
+    acc0.merge(acc2);
+    acc0.total()
+}
+
+#[inline]
+fn spmv_col_dot_atomic_4x(probs: &[f64], sources: &[u32], r_curr: &[AtomicU64]) -> f64 {
+    let len = probs.len();
+    if len == 0 {
+        return 0.0;
+    }
+    if len == 1 {
+        return probs[0] * atomic_load_f64(&r_curr[sources[0] as usize]);
+    }
+    if len <= FMA_DOT_MAX_DEG {
+        let mut s0 = 0.0_f64;
+        let mut s1 = 0.0_f64;
+        let mut s2 = 0.0_f64;
+        let mut s3 = 0.0_f64;
+        let (p_chunks, p_rem) = probs.as_chunks::<4>();
+        let (s_chunks, s_rem) = sources.as_chunks::<4>();
+        for (pc, sc) in p_chunks.iter().zip(s_chunks.iter()) {
+            s0 += pc[0] * atomic_load_f64(&r_curr[sc[0] as usize]);
+            s1 += pc[1] * atomic_load_f64(&r_curr[sc[1] as usize]);
+            s2 += pc[2] * atomic_load_f64(&r_curr[sc[2] as usize]);
+            s3 += pc[3] * atomic_load_f64(&r_curr[sc[3] as usize]);
+        }
+        for (&p, &src) in p_rem.iter().zip(s_rem.iter()) {
+            s0 += p * atomic_load_f64(&r_curr[src as usize]);
+        }
+        return (s0 + s1) + (s2 + s3);
+    }
+
+    let mut acc0 = NeumaierSum::new();
+    let mut acc1 = NeumaierSum::new();
+    let mut acc2 = NeumaierSum::new();
+    let mut acc3 = NeumaierSum::new();
+
+    let (p_chunks, p_rem) = probs.as_chunks::<4>();
+    let (s_chunks, s_rem) = sources.as_chunks::<4>();
+
+    for (pc, sc) in p_chunks.iter().zip(s_chunks.iter()) {
+        acc0.add(pc[0] * atomic_load_f64(&r_curr[sc[0] as usize]));
+        acc1.add(pc[1] * atomic_load_f64(&r_curr[sc[1] as usize]));
+        acc2.add(pc[2] * atomic_load_f64(&r_curr[sc[2] as usize]));
+        acc3.add(pc[3] * atomic_load_f64(&r_curr[sc[3] as usize]));
+    }
+    for (&p, &src) in p_rem.iter().zip(s_rem.iter()) {
+        acc0.add(p * atomic_load_f64(&r_curr[src as usize]));
     }
     acc0.merge(acc1);
     acc2.merge(acc3);
@@ -846,6 +1288,29 @@ fn sum_slice_4x(slice: &[f64]) -> NeumaierSum {
     }
     for &v in rem {
         acc0.add(v);
+    }
+    acc0.merge(acc1);
+    acc2.merge(acc3);
+    acc0.merge(acc2);
+    acc0
+}
+
+#[inline]
+fn sum_atomic_slice_4x(slice: &[AtomicU64]) -> NeumaierSum {
+    let mut acc0 = NeumaierSum::new();
+    let mut acc1 = NeumaierSum::new();
+    let mut acc2 = NeumaierSum::new();
+    let mut acc3 = NeumaierSum::new();
+
+    let (chunks, rem) = slice.as_chunks::<4>();
+    for c in chunks {
+        acc0.add(atomic_load_f64(&c[0]));
+        acc1.add(atomic_load_f64(&c[1]));
+        acc2.add(atomic_load_f64(&c[2]));
+        acc3.add(atomic_load_f64(&c[3]));
+    }
+    for v in rem {
+        acc0.add(atomic_load_f64(v));
     }
     acc0.merge(acc1);
     acc2.merge(acc3);
@@ -887,68 +1352,42 @@ fn scale_and_residual_slice_4x(r_next: &mut [f64], r_curr: &[f64], scale: f64) -
     acc0
 }
 
-fn compute_block_sums(r_next: &[f64], num_threads: usize, block_sums: &mut [NeumaierSum]) {
-    let num_blocks = block_sums.len();
-    if num_threads <= 1 || num_blocks <= 2 {
-        for (chunk, out) in r_next.chunks(NORM_BLOCK_SIZE).zip(block_sums.iter_mut()) {
-            *out = sum_slice_4x(chunk);
-        }
-    } else {
-        let blocks_per_thread = num_blocks.div_ceil(num_threads);
-        let elems_per_thread = blocks_per_thread * NORM_BLOCK_SIZE;
-        thread::scope(|scope| {
-            for (data_part, sums_part) in r_next
-                .chunks(elems_per_thread)
-                .zip(block_sums.chunks_mut(blocks_per_thread))
-            {
-                scope.spawn(move || {
-                    for (chunk, out) in data_part.chunks(NORM_BLOCK_SIZE).zip(sums_part.iter_mut())
-                    {
-                        *out = sum_slice_4x(chunk);
-                    }
-                });
-            }
-        });
-    }
-}
-
-fn scale_and_residual_blocks(
-    r_next: &mut [f64],
-    r_curr: &[f64],
+#[inline]
+fn scale_and_residual_atomic_slice_4x(
+    r_next: &[AtomicU64],
+    r_curr: &[AtomicU64],
     scale: f64,
-    num_threads: usize,
-    block_res: &mut [NeumaierSum],
-) {
-    let num_blocks = block_res.len();
-    if num_threads <= 1 || num_blocks <= 2 {
-        for ((n_chunk, c_chunk), out) in r_next
-            .chunks_mut(NORM_BLOCK_SIZE)
-            .zip(r_curr.chunks(NORM_BLOCK_SIZE))
-            .zip(block_res.iter_mut())
-        {
-            *out = scale_and_residual_slice_4x(n_chunk, c_chunk, scale);
-        }
-    } else {
-        let blocks_per_thread = num_blocks.div_ceil(num_threads);
-        let elems_per_thread = blocks_per_thread * NORM_BLOCK_SIZE;
-        thread::scope(|scope| {
-            for ((next_part, curr_part), res_part) in r_next
-                .chunks_mut(elems_per_thread)
-                .zip(r_curr.chunks(elems_per_thread))
-                .zip(block_res.chunks_mut(blocks_per_thread))
-            {
-                scope.spawn(move || {
-                    for ((n_chunk, c_chunk), out) in next_part
-                        .chunks_mut(NORM_BLOCK_SIZE)
-                        .zip(curr_part.chunks(NORM_BLOCK_SIZE))
-                        .zip(res_part.iter_mut())
-                    {
-                        *out = scale_and_residual_slice_4x(n_chunk, c_chunk, scale);
-                    }
-                });
-            }
-        });
+) -> NeumaierSum {
+    let mut acc0 = NeumaierSum::new();
+    let mut acc1 = NeumaierSum::new();
+    let mut acc2 = NeumaierSum::new();
+    let mut acc3 = NeumaierSum::new();
+
+    let (n_chunks, n_rem) = r_next.as_chunks::<4>();
+    let (c_chunks, c_rem) = r_curr.as_chunks::<4>();
+    for (nc, cc) in n_chunks.iter().zip(c_chunks.iter()) {
+        let v0 = atomic_load_f64(&nc[0]) * scale;
+        let v1 = atomic_load_f64(&nc[1]) * scale;
+        let v2 = atomic_load_f64(&nc[2]) * scale;
+        let v3 = atomic_load_f64(&nc[3]) * scale;
+        atomic_store_f64(&nc[0], v0);
+        atomic_store_f64(&nc[1], v1);
+        atomic_store_f64(&nc[2], v2);
+        atomic_store_f64(&nc[3], v3);
+        acc0.add((v0 - atomic_load_f64(&cc[0])).abs());
+        acc1.add((v1 - atomic_load_f64(&cc[1])).abs());
+        acc2.add((v2 - atomic_load_f64(&cc[2])).abs());
+        acc3.add((v3 - atomic_load_f64(&cc[3])).abs());
     }
+    for (nv, cv) in n_rem.iter().zip(c_rem.iter()) {
+        let v = atomic_load_f64(nv) * scale;
+        atomic_store_f64(nv, v);
+        acc0.add((v - atomic_load_f64(cv)).abs());
+    }
+    acc0.merge(acc1);
+    acc2.merge(acc3);
+    acc0.merge(acc2);
+    acc0
 }
 
 #[inline]
@@ -967,6 +1406,29 @@ fn sum_indexed_4x(values: &[f64], indices: &[usize]) -> f64 {
     }
     for &idx in rem {
         acc0.add(values[idx]);
+    }
+    acc0.merge(acc1);
+    acc2.merge(acc3);
+    acc0.merge(acc2);
+    acc0.total()
+}
+
+#[inline]
+fn sum_indexed_atomic_4x(values: &[AtomicU64], indices: &[usize]) -> f64 {
+    let mut acc0 = NeumaierSum::new();
+    let mut acc1 = NeumaierSum::new();
+    let mut acc2 = NeumaierSum::new();
+    let mut acc3 = NeumaierSum::new();
+
+    let (chunks, rem) = indices.as_chunks::<4>();
+    for c in chunks {
+        acc0.add(atomic_load_f64(&values[c[0]]));
+        acc1.add(atomic_load_f64(&values[c[1]]));
+        acc2.add(atomic_load_f64(&values[c[2]]));
+        acc3.add(atomic_load_f64(&values[c[3]]));
+    }
+    for &idx in rem {
+        acc0.add(atomic_load_f64(&values[idx]));
     }
     acc0.merge(acc1);
     acc2.merge(acc3);

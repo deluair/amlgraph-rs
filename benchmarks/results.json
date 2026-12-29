@@ -2,7 +2,7 @@
   "repo": "amlgraph-rs",
   "crate": "amlgraph",
   "domain": "banking",
-  "measured_at_utc": "2026-12-29T05:23:47Z",
+  "measured_at_utc": "2026-12-29T17:39:04Z",
   "primary_host": "b3",
   "engines": {
     "rust_b3": null,
@@ -15,69 +15,69 @@
           "input": "/tmp/rust-econ-fleet/repos/amlgraph-rs/benchmarks/data/parity.csv",
           "dataset_mode": "transaction_graph",
           "runs": 1,
-          "cold_total_ms": 283.4604980016593,
-          "cold_load_ms": 8.279514993773773,
-          "cold_compute_ms": 274.5596290042158,
-          "median_ms": 274.5596290042158,
+          "cold_total_ms": 291.2587230093777,
+          "cold_load_ms": 7.8174380178097636,
+          "cold_compute_ms": 282.89167999173515,
+          "median_ms": 282.89167999173515,
           "compute_runs_ms": [
-            274.5596290042158
+            282.89167999173515
           ],
-          "edges_per_sec": 36421.960636632604,
-          "peak_rss_mb": 167.35546875,
+          "edges_per_sec": 35349.21917920017,
+          "peak_rss_mb": 167.265625,
           "stage_timings": {
             "benford": {
-              "median_ms": 2.1318990038707852,
-              "min_ms": 2.1318990038707852,
-              "max_ms": 2.1318990038707852,
-              "mean_ms": 2.1318990038707852
+              "median_ms": 2.0254519768059254,
+              "min_ms": 2.0254519768059254,
+              "max_ms": 2.0254519768059254,
+              "mean_ms": 2.0254519768059254
             },
             "structuring": {
-              "median_ms": 0.21102200844325125,
-              "min_ms": 0.21102200844325125,
-              "max_ms": 0.21102200844325125,
-              "mean_ms": 0.21102200844325125
+              "median_ms": 0.19224800053052604,
+              "min_ms": 0.19224800053052604,
+              "max_ms": 0.19224800053052604,
+              "mean_ms": 0.19224800053052604
             },
             "motifs": {
-              "median_ms": 13.577414996689186,
-              "min_ms": 13.577414996689186,
-              "max_ms": 13.577414996689186,
-              "mean_ms": 13.577414996689186
+              "median_ms": 12.779669981682673,
+              "min_ms": 12.779669981682673,
+              "max_ms": 12.779669981682673,
+              "mean_ms": 12.779669981682673
             },
             "pagerank": {
-              "median_ms": 2.251550991786644,
-              "min_ms": 2.251550991786644,
-              "max_ms": 2.251550991786644,
-              "mean_ms": 2.251550991786644
+              "median_ms": 1.997660001507029,
+              "min_ms": 1.997660001507029,
+              "max_ms": 1.997660001507029,
+              "mean_ms": 1.997660001507029
             },
             "ppr": {
-              "median_ms": 1.305554003920406,
-              "min_ms": 1.305554003920406,
-              "max_ms": 1.305554003920406,
-              "mean_ms": 1.305554003920406
+              "median_ms": 1.2967750080861151,
+              "min_ms": 1.2967750080861151,
+              "max_ms": 1.2967750080861151,
+              "mean_ms": 1.2967750080861151
             },
             "features": {
-              "median_ms": 3.3756879856809974,
-              "min_ms": 3.3756879856809974,
-              "max_ms": 3.3756879856809974,
-              "mean_ms": 3.3756879856809974
+              "median_ms": 3.0027820030227304,
+              "min_ms": 3.0027820030227304,
+              "max_ms": 3.0027820030227304,
+              "mean_ms": 3.0027820030227304
             },
             "iforest_fit": {
-              "median_ms": 225.34105597878806,
-              "min_ms": 225.34105597878806,
-              "max_ms": 225.34105597878806,
-              "mean_ms": 225.34105597878806
+              "median_ms": 238.47145499894395,
+              "min_ms": 238.47145499894395,
+              "max_ms": 238.47145499894395,
+              "mean_ms": 238.47145499894395
             },
             "iforest_score": {
-              "median_ms": 25.529690989060327,
-              "min_ms": 25.529690989060327,
-              "max_ms": 25.529690989060327,
-              "mean_ms": 25.529690989060327
+              "median_ms": 22.68749100039713,
+              "min_ms": 22.68749100039713,
+              "max_ms": 22.68749100039713,
+              "mean_ms": 22.68749100039713
             },
             "total_compute": {
-              "median_ms": 274.5596290042158,
-              "min_ms": 274.5596290042158,
-              "max_ms": 274.5596290042158,
-              "mean_ms": 274.5596290042158
+              "median_ms": 282.89167999173515,
+              "min_ms": 282.89167999173515,
+              "max_ms": 282.89167999173515,
+              "mean_ms": 282.89167999173515
             }
           },
           "results": {
@@ -9712,79 +9712,79 @@
               "acct_1810"
             ]
           },
-          "subprocess_wall_ms": 1442.3814349866007,
-          "subprocess_peak_rss_mb": 167.8515625
+          "subprocess_wall_ms": 1284.217368985992,
+          "subprocess_peak_rss_mb": 168.0078125
         },
         "scale": {
           "name": "scale",
           "input": "/tmp/rust-econ-fleet/repos/amlgraph-rs/benchmarks/data/scale.csv",
           "dataset_mode": "transaction_graph",
           "runs": 3,
-          "cold_total_ms": 5766.567362006754,
-          "cold_load_ms": 1230.8754790283274,
-          "cold_compute_ms": 4476.298180990852,
-          "median_ms": 4656.518829986453,
+          "cold_total_ms": 5493.225588987116,
+          "cold_load_ms": 1235.4607110028155,
+          "cold_compute_ms": 4203.583903989056,
+          "median_ms": 4265.704227000242,
           "compute_runs_ms": [
-            4476.298180990852,
-            4896.294331003446,
-            4656.518829986453
+            4203.583903989056,
+            4265.704227000242,
+            4284.403123980155
           ],
-          "edges_per_sec": 214752.70185966569,
-          "peak_rss_mb": 825.6640625,
+          "edges_per_sec": 234427.88031818767,
+          "peak_rss_mb": 847.06640625,
           "stage_timings": {
             "benford": {
-              "median_ms": 161.82933800155297,
-              "min_ms": 148.03480802220292,
-              "max_ms": 177.55073099397123,
-              "mean_ms": 162.4716256725757
+              "median_ms": 161.0077920195181,
+              "min_ms": 137.90367500041611,
+              "max_ms": 165.8295920060482,
+              "mean_ms": 154.91368634199412
             },
             "structuring": {
-              "median_ms": 9.43030501366593,
-              "min_ms": 8.81932899937965,
-              "max_ms": 9.530821989756078,
-              "mean_ms": 9.260152000933886
+              "median_ms": 8.820888004265726,
+              "min_ms": 8.704159990884364,
+              "max_ms": 8.992518007289618,
+              "mean_ms": 8.839188667479903
             },
             "motifs": {
-              "median_ms": 2006.3445070118178,
-              "min_ms": 1977.1815499989316,
-              "max_ms": 2193.1581779790577,
-              "mean_ms": 2058.894744996602
+              "median_ms": 1871.4000569889322,
+              "min_ms": 1796.2760539958254,
+              "max_ms": 1878.4971499990206,
+              "mean_ms": 1848.724420327926
             },
             "pagerank": {
-              "median_ms": 106.98505799518898,
-              "min_ms": 103.79464199650101,
-              "max_ms": 123.65978900925256,
-              "mean_ms": 111.47982966698085
+              "median_ms": 99.74151401547715,
+              "min_ms": 97.22050800337456,
+              "max_ms": 101.57328398781829,
+              "mean_ms": 99.51176866889
             },
             "ppr": {
-              "median_ms": 83.11033400241286,
-              "min_ms": 73.37252001161687,
-              "max_ms": 89.2518009932246,
-              "mean_ms": 81.91155166908477
+              "median_ms": 74.11638100165874,
+              "min_ms": 69.44652399397455,
+              "max_ms": 74.19643001048826,
+              "mean_ms": 72.58644500204052
             },
             "features": {
-              "median_ms": 1277.0935330190696,
-              "min_ms": 1116.7875840037595,
-              "max_ms": 1293.6299349821638,
-              "mean_ms": 1229.170350668331
+              "median_ms": 1089.2220710229594,
+              "min_ms": 1085.1644210051745,
+              "max_ms": 1139.8038760235067,
+              "mean_ms": 1104.7301226838802
             },
             "iforest_fit": {
-              "median_ms": 409.9560969916638,
-              "min_ms": 398.8989549980033,
-              "max_ms": 422.541802021442,
-              "mean_ms": 410.465618003703
+              "median_ms": 395.6848729867488,
+              "min_ms": 377.6148519827984,
+              "max_ms": 405.30527898226865,
+              "mean_ms": 392.8683346506053
             },
             "iforest_score": {
-              "median_ms": 601.8666419840883,
-              "min_ms": 586.6021949914284,
-              "max_ms": 623.2985829992685,
-              "mean_ms": 603.9224733249284
+              "median_ms": 559.8371819942258,
+              "min_ms": 559.7328500007279,
+              "max_ms": 562.7277340099681,
+              "mean_ms": 560.7659220016407
             },
             "total_compute": {
-              "median_ms": 4656.518829986453,
-              "min_ms": 4476.298180990852,
-              "max_ms": 4896.294331003446,
-              "mean_ms": 4676.370447326917
+              "median_ms": 4265.704227000242,
+              "min_ms": 4203.583903989056,
+              "max_ms": 4284.403123980155,
+              "mean_ms": 4251.230418323151
             }
           },
           "results": {
@@ -10578,79 +10578,79 @@
               ]
             }
           },
-          "subprocess_wall_ms": 16698.792682989733,
-          "subprocess_peak_rss_mb": 825.6640625
+          "subprocess_wall_ms": 15302.471342001809,
+          "subprocess_peak_rss_mb": 847.06640625
         },
         "cms_open_payments": {
           "name": "cms_open_payments",
           "input": "/tmp/rust-econ-fleet/real_data/cms_open_payments_real.csv",
           "dataset_mode": "cms_open_payments",
           "runs": 3,
-          "cold_total_ms": 432.6485029887408,
-          "cold_load_ms": 152.13057899381965,
-          "cold_compute_ms": 279.84580598422326,
-          "median_ms": 274.44455298245884,
+          "cold_total_ms": 439.0039109857753,
+          "cold_load_ms": 148.88189098564908,
+          "cold_compute_ms": 289.4707870145794,
+          "median_ms": 285.114775004331,
           "compute_runs_ms": [
-            279.84580598422326,
-            272.2152619971894,
-            274.44455298245884
+            289.4707870145794,
+            269.8117160180118,
+            285.114775004331
           ],
-          "edges_per_sec": 72874.4651065394,
-          "peak_rss_mb": 178.38671875,
+          "edges_per_sec": 70147.18896870984,
+          "peak_rss_mb": 178.37890625,
           "stage_timings": {
             "benford": {
-              "median_ms": 6.393305986421183,
-              "min_ms": 6.17841599159874,
-              "max_ms": 6.4990319951903075,
-              "mean_ms": 6.356917991070077
+              "median_ms": 6.199787021614611,
+              "min_ms": 6.064032990252599,
+              "max_ms": 6.339876999845728,
+              "mean_ms": 6.201232337237646
             },
             "structuring": {
-              "median_ms": 0.8612989913672209,
-              "min_ms": 0.854657992022112,
-              "max_ms": 0.899050006410107,
-              "mean_ms": 0.8716689965998133
+              "median_ms": 0.9005170140881091,
+              "min_ms": 0.8555039821658283,
+              "max_ms": 0.9307029831688851,
+              "mean_ms": 0.8955746598076075
             },
             "motifs": {
-              "median_ms": 13.952687004348263,
-              "min_ms": 13.942588993813843,
-              "max_ms": 15.865241002757102,
-              "mean_ms": 14.586839000306403
+              "median_ms": 13.631326000904664,
+              "min_ms": 13.28964001731947,
+              "max_ms": 15.325751999625936,
+              "mean_ms": 14.082239339283356
             },
             "pagerank": {
-              "median_ms": 1.1588030029088259,
-              "min_ms": 1.1538839899003506,
-              "max_ms": 1.186954992590472,
-              "mean_ms": 1.1665473284665495
+              "median_ms": 1.1507330054882914,
+              "min_ms": 1.0496850009076297,
+              "max_ms": 1.2354399950709194,
+              "mean_ms": 1.145286000488947
             },
             "ppr": {
-              "median_ms": 2.82221200177446,
-              "min_ms": 2.6784450164996088,
-              "max_ms": 2.8490629920270294,
-              "mean_ms": 2.7832400034336993
+              "median_ms": 2.6153409853577614,
+              "min_ms": 2.5682740088086575,
+              "max_ms": 2.706810977542773,
+              "mean_ms": 2.6301419905697307
             },
             "features": {
-              "median_ms": 1.7118400137405843,
-              "min_ms": 1.7061990220099688,
-              "max_ms": 1.8433140066917986,
-              "mean_ms": 1.753784347480784
+              "median_ms": 1.6403649933636189,
+              "min_ms": 1.5724179975222796,
+              "max_ms": 1.9549909920897335,
+              "mean_ms": 1.722591327658544
             },
             "iforest_fit": {
-              "median_ms": 226.4352530182805,
-              "min_ms": 222.67902601743117,
-              "max_ms": 232.5744069821667,
-              "mean_ms": 227.22956200595945
+              "median_ms": 239.74668298615143,
+              "min_ms": 222.21539399470203,
+              "max_ms": 242.15484800515696,
+              "mean_ms": 234.70564166200347
             },
             "iforest_score": {
-              "median_ms": 20.159346982836723,
-              "min_ms": 20.078656991245225,
-              "max_ms": 20.523543003946543,
-              "mean_ms": 20.253848992676165
+              "median_ms": 19.56839399645105,
+              "min_ms": 18.85092700831592,
+              "max_ms": 20.73500497499481,
+              "mean_ms": 19.718108659920592
             },
             "total_compute": {
-              "median_ms": 274.44455298245884,
-              "min_ms": 272.2152619971894,
-              "max_ms": 279.84580598422326,
-              "mean_ms": 275.5018736546238
+              "median_ms": 285.114775004331,
+              "min_ms": 269.8117160180118,
+              "max_ms": 289.4707870145794,
+              "mean_ms": 281.4657593456407
             }
           },
           "results": {
@@ -18827,8 +18827,8 @@
               "ent_Chesapeake Uro"
             ]
           },
-          "subprocess_wall_ms": 2146.7295580077916,
-          "subprocess_peak_rss_mb": 178.38671875
+          "subprocess_wall_ms": 1988.0315689952113,
+          "subprocess_peak_rss_mb": 178.37890625
         },
         "fdic_call_reports": {
           "name": "fdic_call_reports",
@@ -18836,40 +18836,40 @@
           "dataset_mode": "fdic_call_reports",
           "benford_column": "total_assets",
           "runs": 3,
-          "cold_total_ms": 373.0891550076194,
-          "cold_load_ms": 17.88965199375525,
-          "cold_compute_ms": 353.7116499792319,
-          "median_ms": 353.7116499792319,
+          "cold_total_ms": 392.867799004307,
+          "cold_load_ms": 17.88332499563694,
+          "cold_compute_ms": 373.4266329847742,
+          "median_ms": 364.0663720143493,
           "compute_runs_ms": [
-            353.7116499792319,
-            363.81990698282607,
-            321.41026100725867
+            373.4266329847742,
+            364.0663720143493,
+            359.73094700602815
           ],
-          "peak_rss_mb": 180.390625,
+          "peak_rss_mb": 179.921875,
           "stage_timings": {
             "benford": {
-              "median_ms": 2.760297997156158,
-              "min_ms": 2.5554170133545995,
-              "max_ms": 3.634641005191952,
-              "mean_ms": 2.9834520052342364
+              "median_ms": 2.6888180000241846,
+              "min_ms": 2.6886069972533733,
+              "max_ms": 3.6272149882279336,
+              "mean_ms": 3.001546661835164
             },
             "iforest_fit": {
-              "median_ms": 276.6057289845776,
-              "min_ms": 245.18356201588176,
-              "max_ms": 288.28633698867634,
-              "mean_ms": 270.0252093297119
+              "median_ms": 285.29384901048616,
+              "min_ms": 282.2574239980895,
+              "max_ms": 295.85815299651586,
+              "mean_ms": 287.80314200169715
             },
             "iforest_score": {
-              "median_ms": 73.47127998946235,
-              "min_ms": 72.77327199699357,
-              "max_ms": 73.67128197802231,
-              "mean_ms": 73.3052779881594
+              "median_ms": 74.78491601068527,
+              "min_ms": 73.9412650000304,
+              "max_ms": 76.08370500383899,
+              "mean_ms": 74.93662867151822
             },
             "total_compute": {
-              "median_ms": 353.7116499792319,
-              "min_ms": 321.41026100725867,
-              "max_ms": 363.81990698282607,
-              "mean_ms": 346.31393932310556
+              "median_ms": 364.0663720143493,
+              "min_ms": 359.73094700602815,
+              "max_ms": 373.4266329847742,
+              "mean_ms": 365.74131733505055
             }
           },
           "results": {
@@ -20112,15 +20112,16 @@
               ]
             }
           },
-          "subprocess_wall_ms": 2079.8943059926387,
-          "subprocess_peak_rss_mb": 180.390625
+          "subprocess_wall_ms": 2103.517136973096,
+          "subprocess_peak_rss_mb": 179.921875
         }
       },
       "python_version": "3.12.3",
       "numpy_version": "2.6.0",
       "scipy_version": "1.18.1",
       "pandas_version": "3.1.2",
-      "sklearn_version": "1.10.0"
+      "sklearn_version": "1.10.0",
+      "scale_ms_median": 4265.704227000242
     },
     "r_m5": {
       "engine": "R",
@@ -29757,38 +29758,38 @@
           "acct_1810"
         ]
       },
-      "parity_ms": 489.00000000000006,
+      "parity_ms": 492,
       "parity_load_ms": 8.000000000000007,
       "parity_stage_timings": {
         "benford_ms": 35.99999999999998,
-        "structuring_ms": 29.000000000000025,
-        "motifs_ms": 73.99999999999996,
+        "structuring_ms": 28.000000000000025,
+        "motifs_ms": 78.00000000000001,
         "pagerank_ms": 9.000000000000007,
         "ppr_ms": 2.0000000000000018,
-        "features_ms": 14.000000000000012,
-        "iforest_fit_ms": 184.9999999999998,
-        "iforest_score_ms": 109.00000000000001,
-        "total_compute_ms": 489.00000000000006
+        "features_ms": 15.999999999999904,
+        "iforest_fit_ms": 190.00000000000003,
+        "iforest_score_ms": 102.99999999999979,
+        "total_compute_ms": 492
       },
-      "scale_ms_median": 6396,
+      "scale_ms_median": 6346.999999999999,
       "scale_runs_ms": [
-        6753,
-        6396,
-        6380.999999999998
+        6706,
+        6336,
+        6346.999999999999
       ],
       "scale_n": 1000000,
       "scale_num_vertices": 100000,
-      "scale_load_ms": 188.99999999999994,
+      "scale_load_ms": 193.99999999999994,
       "scale_stage_timings": {
-        "benford_ms": 92.99999999999909,
-        "structuring_ms": 6.999999999999895,
-        "motifs_ms": 1211.9999999999998,
-        "pagerank_ms": 83.99999999999963,
-        "ppr_ms": 77.9999999999994,
-        "features_ms": 90.9999999999993,
-        "iforest_fit_ms": 187.9999999999951,
-        "iforest_score_ms": 4687.000000000005,
-        "total_compute_ms": 6396
+        "benford_ms": 94.00000000000031,
+        "structuring_ms": 6.000000000000227,
+        "motifs_ms": 1216.0000000000011,
+        "pagerank_ms": 83.00000000000018,
+        "ppr_ms": 79.9999999999983,
+        "features_ms": 90.00000000000163,
+        "iforest_fit_ms": 189.99999999997286,
+        "iforest_score_ms": 4621.000000000001,
+        "total_compute_ms": 6346.999999999999
       },
       "scale_metrics": {
         "graph_summary": {
@@ -30589,70 +30590,77 @@
       "runs": 3,
       "warmup": 0,
       "threads_effective": 10,
-      "cold_total_ms": 295.530083,
-      "cold_load_ms": 133.48154100000002,
-      "cold_compute_ms": 162.04529200000002,
-      "median_ms": 162.04529200000002,
+      "cold_total_ms": 209.598083,
+      "cold_load_ms": 123.741791,
+      "cold_compute_ms": 85.842167,
+      "median_ms": 85.842167,
+      "scale_ms_median": 85.842167,
+      "threads_scaling": {
+        "threads_1_ms": 334.088375,
+        "threads_n": 10,
+        "threads_n_ms": 85.842167,
+        "speedup_x": 3.891891207732442
+      },
       "warm_compute_runs_ms": [
-        162.04529200000002,
-        163.399291,
-        159.91975
+        85.842167,
+        85.944584,
+        83.539875
       ],
-      "edges_per_sec": 6171114.184545392,
+      "edges_per_sec": 11649286.533039177,
       "stage_timings": {
         "total_compute": {
-          "median_ms": 162.04529200000002,
-          "min_ms": 159.91975,
-          "max_ms": 163.399291,
-          "mean_ms": 161.788111
+          "median_ms": 85.842167,
+          "min_ms": 83.539875,
+          "max_ms": 85.944584,
+          "mean_ms": 85.10887533333333
         },
         "benford": {
-          "median_ms": 3.6186249999999998,
-          "min_ms": 3.358125,
-          "max_ms": 3.8938750000000004,
-          "mean_ms": 3.6235416666666667
+          "median_ms": 3.5899590000000003,
+          "min_ms": 3.5795839999999997,
+          "max_ms": 3.808083,
+          "mean_ms": 3.6592086666666668
         },
         "structuring": {
-          "median_ms": 1.610166,
-          "min_ms": 1.603667,
-          "max_ms": 1.6178329999999999,
-          "mean_ms": 1.6105553333333333
+          "median_ms": 1.600542,
+          "min_ms": 1.578,
+          "max_ms": 1.6083749999999999,
+          "mean_ms": 1.595639
         },
         "motifs": {
-          "median_ms": 38.361167,
-          "min_ms": 37.931875,
-          "max_ms": 38.520292,
-          "mean_ms": 38.27111133333333
+          "median_ms": 13.420042,
+          "min_ms": 13.292417,
+          "max_ms": 13.884041999999999,
+          "mean_ms": 13.532167000000001
         },
         "pagerank": {
-          "median_ms": 27.742458000000003,
-          "min_ms": 27.72625,
-          "max_ms": 27.756208,
-          "mean_ms": 27.74163866666667
+          "median_ms": 20.005292,
+          "min_ms": 18.586167,
+          "max_ms": 20.272624999999998,
+          "mean_ms": 19.621361333333336
         },
         "ppr": {
-          "median_ms": 27.379708,
-          "min_ms": 27.198334000000003,
-          "max_ms": 27.5265,
-          "mean_ms": 27.36818066666667
+          "median_ms": 17.822458,
+          "min_ms": 17.820833,
+          "max_ms": 18.06475,
+          "mean_ms": 17.902680333333333
         },
         "features": {
-          "median_ms": 3.236,
-          "min_ms": 3.106042,
-          "max_ms": 3.24275,
-          "mean_ms": 3.1949306666666666
+          "median_ms": 3.224583,
+          "min_ms": 2.8969579999999997,
+          "max_ms": 3.317,
+          "mean_ms": 3.1461803333333336
         },
         "iforest_fit": {
-          "median_ms": 1.2891249999999999,
-          "min_ms": 1.268833,
-          "max_ms": 1.326208,
-          "mean_ms": 1.294722
+          "median_ms": 1.319083,
+          "min_ms": 1.279416,
+          "max_ms": 1.4637499999999999,
+          "mean_ms": 1.3540830000000001
         },
         "iforest_score": {
-          "median_ms": 59.097958,
-          "min_ms": 56.666333,
-          "max_ms": 60.284,
-          "mean_ms": 58.682763666666666
+          "median_ms": 24.283083,
+          "min_ms": 23.912458,
+          "max_ms": 24.694708,
+          "mean_ms": 24.296749666666667
         }
       },
       "key_estimates": {
@@ -30674,7 +30682,7 @@
         "cycles_truncated": false,
         "layering_chains_detected": 14,
         "pagerank_iterations": 46,
-        "pagerank_residual_l1": 5.748772201073023e-13,
+        "pagerank_residual_l1": 5.748763529573225e-13,
         "ppr_iterations": 55,
         "iforest_flagged_count": 1198
       }
@@ -40315,38 +40323,38 @@
           "acct_1810"
         ]
       },
-      "parity_ms": 312,
-      "parity_load_ms": 181,
+      "parity_ms": 277,
+      "parity_load_ms": 224,
       "parity_stage_timings": {
-        "benford_ms": 4,
+        "benford_ms": 3,
         "structuring_ms": 1,
-        "motifs_ms": 31,
-        "pagerank_ms": 12,
-        "ppr_ms": 8,
-        "features_ms": 7,
-        "iforest_fit_ms": 141,
-        "iforest_score_ms": 100,
-        "total_compute_ms": 304
+        "motifs_ms": 29,
+        "pagerank_ms": 10,
+        "ppr_ms": 7,
+        "features_ms": 6,
+        "iforest_fit_ms": 137,
+        "iforest_score_ms": 78,
+        "total_compute_ms": 271
       },
-      "scale_ms_median": 16264,
+      "scale_ms_median": 10702,
       "scale_runs_ms": [
-        13026,
-        16264,
-        18393
+        10691,
+        10702,
+        10756
       ],
       "scale_n": 1000000,
       "scale_num_vertices": 100000,
-      "scale_load_ms": 3415,
+      "scale_load_ms": 2971,
       "scale_stage_timings": {
-        "benford_ms": 425.00000000000006,
-        "structuring_ms": 29.999999999999996,
-        "motifs_ms": 5871,
-        "pagerank_ms": 1276.0000000000002,
-        "ppr_ms": 510,
-        "features_ms": 1282.9999999999998,
-        "iforest_fit_ms": 204.99999999999997,
-        "iforest_score_ms": 6063.99999999999,
-        "total_compute_ms": 15663.999999999989
+        "benford_ms": 324.99999999999994,
+        "structuring_ms": 25.000000000000007,
+        "motifs_ms": 3748,
+        "pagerank_ms": 868,
+        "ppr_ms": 369,
+        "features_ms": 843,
+        "iforest_fit_ms": 132.00000000000003,
+        "iforest_score_ms": 4011.999999999923,
+        "total_compute_ms": 10318.999999999924
       },
       "scale_metrics": {
         "graph_summary": {
@@ -41147,70 +41155,77 @@
       "runs": 3,
       "warmup": 0,
       "threads_effective": 10,
-      "cold_total_ms": 556.021042,
-      "cold_load_ms": 268.199583,
-      "cold_compute_ms": 287.14391700000004,
-      "median_ms": 322.01374999999996,
+      "cold_total_ms": 281.33774999999997,
+      "cold_load_ms": 150.766083,
+      "cold_compute_ms": 130.552792,
+      "median_ms": 119.86449999999999,
+      "scale_ms_median": 119.86449999999999,
+      "threads_scaling": {
+        "threads_1_ms": 399.12754099999995,
+        "threads_n": 10,
+        "threads_n_ms": 119.86449999999999,
+        "speedup_x": 3.329822766540552
+      },
       "warm_compute_runs_ms": [
-        287.14391700000004,
-        322.01374999999996,
-        343.620833
+        130.552792,
+        119.86449999999999,
+        119.780125
       ],
-      "edges_per_sec": 3105457.4532919796,
+      "edges_per_sec": 8342753.692711353,
       "stage_timings": {
         "total_compute": {
-          "median_ms": 322.01374999999996,
-          "min_ms": 287.14391700000004,
-          "max_ms": 343.620833,
-          "mean_ms": 317.5928333333333
+          "median_ms": 119.86449999999999,
+          "min_ms": 119.780125,
+          "max_ms": 130.552792,
+          "mean_ms": 123.39913899999999
         },
         "benford": {
-          "median_ms": 6.240749999999999,
-          "min_ms": 5.304666,
-          "max_ms": 7.143916,
-          "mean_ms": 6.229777333333334
+          "median_ms": 4.5225,
+          "min_ms": 4.517,
+          "max_ms": 5.3022089999999995,
+          "mean_ms": 4.780569666666666
         },
         "structuring": {
-          "median_ms": 2.627166,
-          "min_ms": 2.4234999999999998,
-          "max_ms": 2.934084,
-          "mean_ms": 2.661583333333333
+          "median_ms": 2.0845830000000003,
+          "min_ms": 1.8397080000000001,
+          "max_ms": 2.202375,
+          "mean_ms": 2.042222
         },
         "motifs": {
-          "median_ms": 83.338791,
-          "min_ms": 74.943208,
-          "max_ms": 97.0365,
-          "mean_ms": 85.10616633333332
+          "median_ms": 19.823166999999998,
+          "min_ms": 18.552041,
+          "max_ms": 20.420125000000002,
+          "mean_ms": 19.598444333333333
         },
         "pagerank": {
-          "median_ms": 57.572709,
-          "min_ms": 45.500708,
-          "max_ms": 57.955458,
-          "mean_ms": 53.676291666666664
+          "median_ms": 27.232167,
+          "min_ms": 24.960584,
+          "max_ms": 33.753208,
+          "mean_ms": 28.648653
         },
         "ppr": {
-          "median_ms": 56.044125,
-          "min_ms": 42.920375,
-          "max_ms": 56.135125,
-          "mean_ms": 51.699875
+          "median_ms": 28.235833,
+          "min_ms": 26.870416000000002,
+          "max_ms": 35.020334,
+          "mean_ms": 30.04219433333333
         },
         "features": {
-          "median_ms": 5.230833,
-          "min_ms": 4.771875,
-          "max_ms": 5.297708,
-          "mean_ms": 5.100138666666666
+          "median_ms": 4.377167,
+          "min_ms": 3.9787090000000003,
+          "max_ms": 4.65075,
+          "mean_ms": 4.335542
         },
         "iforest_fit": {
-          "median_ms": 2.514792,
-          "min_ms": 2.018875,
-          "max_ms": 2.558916,
-          "mean_ms": 2.3641943333333333
+          "median_ms": 1.881791,
+          "min_ms": 1.7971249999999999,
+          "max_ms": 2.2585,
+          "mean_ms": 1.9791386666666668
         },
         "iforest_score": {
-          "median_ms": 108.800625,
-          "min_ms": 107.479291,
-          "max_ms": 115.978291,
-          "mean_ms": 110.75273566666668
+          "median_ms": 31.901458,
+          "min_ms": 31.088166,
+          "max_ms": 32.924625,
+          "mean_ms": 31.971416333333334
         }
       },
       "key_estimates": {
@@ -41232,7 +41247,7 @@
         "cycles_truncated": false,
         "layering_chains_detected": 14,
         "pagerank_iterations": 46,
-        "pagerank_residual_l1": 5.748772201073023e-13,
+        "pagerank_residual_l1": 5.748763529573225e-13,
         "ppr_iterations": 55,
         "iforest_flagged_count": 1198
       }
@@ -41244,70 +41259,77 @@
       "runs": 3,
       "warmup": 0,
       "threads_effective": 10,
-      "cold_total_ms": 287.413542,
-      "cold_load_ms": 113.134333,
-      "cold_compute_ms": 174.272875,
-      "median_ms": 177.02812500000002,
+      "cold_total_ms": 208.034625,
+      "cold_load_ms": 126.33166700000001,
+      "cold_compute_ms": 81.695083,
+      "median_ms": 80.62495899999999,
+      "scale_ms_median": 80.62495899999999,
+      "threads_scaling": {
+        "threads_1_ms": 387.30708400000003,
+        "threads_n": 10,
+        "threads_n_ms": 80.62495899999999,
+        "speedup_x": 4.8038112366668
+      },
       "warm_compute_runs_ms": [
-        174.272875,
-        177.02812500000002,
-        179.483959
+        81.695083,
+        80.321125,
+        80.62495899999999
       ],
-      "edges_per_sec": 5648819.926212289,
+      "edges_per_sec": 12403107.082510268,
       "stage_timings": {
         "total_compute": {
-          "median_ms": 177.02812500000002,
-          "min_ms": 174.272875,
-          "max_ms": 179.483959,
-          "mean_ms": 176.92831966666668
+          "median_ms": 80.62495899999999,
+          "min_ms": 80.321125,
+          "max_ms": 81.695083,
+          "mean_ms": 80.880389
         },
         "benford": {
-          "median_ms": 4.025042,
-          "min_ms": 3.9920420000000005,
-          "max_ms": 4.063292,
-          "mean_ms": 4.026792
+          "median_ms": 3.9922500000000003,
+          "min_ms": 3.731041,
+          "max_ms": 4.0284580000000005,
+          "mean_ms": 3.9172496666666667
         },
         "structuring": {
-          "median_ms": 1.33425,
-          "min_ms": 1.297041,
-          "max_ms": 1.3375,
-          "mean_ms": 1.3229303333333333
+          "median_ms": 1.3112499999999998,
+          "min_ms": 1.307709,
+          "max_ms": 1.374291,
+          "mean_ms": 1.3310833333333332
         },
         "motifs": {
-          "median_ms": 43.745125,
-          "min_ms": 42.851875,
-          "max_ms": 44.438584000000006,
-          "mean_ms": 43.67852800000001
+          "median_ms": 14.797584,
+          "min_ms": 14.771125,
+          "max_ms": 15.069667,
+          "mean_ms": 14.879458666666666
         },
         "pagerank": {
-          "median_ms": 29.652084,
-          "min_ms": 29.440583,
-          "max_ms": 29.661209,
-          "mean_ms": 29.584625333333335
+          "median_ms": 16.689625,
+          "min_ms": 16.538083,
+          "max_ms": 17.165209,
+          "mean_ms": 16.797639
         },
         "ppr": {
-          "median_ms": 28.809042,
-          "min_ms": 28.334666000000002,
-          "max_ms": 29.301625,
-          "mean_ms": 28.815111
+          "median_ms": 14.3605,
+          "min_ms": 14.32575,
+          "max_ms": 14.510874999999999,
+          "mean_ms": 14.399041666666667
         },
         "features": {
-          "median_ms": 3.2880409999999998,
-          "min_ms": 3.175875,
-          "max_ms": 3.355917,
-          "mean_ms": 3.2732776666666665
+          "median_ms": 3.1535,
+          "min_ms": 3.1091249999999997,
+          "max_ms": 3.1745829999999997,
+          "mean_ms": 3.145736
         },
         "iforest_fit": {
-          "median_ms": 1.4357499999999999,
-          "min_ms": 1.406542,
-          "max_ms": 1.5010830000000002,
-          "mean_ms": 1.4477916666666666
+          "median_ms": 1.463917,
+          "min_ms": 1.426709,
+          "max_ms": 1.466041,
+          "mean_ms": 1.4522223333333333
         },
         "iforest_score": {
-          "median_ms": 65.13525,
-          "min_ms": 62.460166,
-          "max_ms": 66.740042,
-          "mean_ms": 64.778486
+          "median_ms": 25.022,
+          "min_ms": 24.736749999999997,
+          "max_ms": 25.111333,
+          "mean_ms": 24.95669433333333
         }
       },
       "key_estimates": {
@@ -41329,7 +41351,7 @@
         "cycles_truncated": false,
         "layering_chains_detected": 14,
         "pagerank_iterations": 46,
-        "pagerank_residual_l1": 5.748772201073023e-13,
+        "pagerank_residual_l1": 5.748763529573225e-13,
         "ppr_iterations": 55,
         "iforest_flagged_count": 1198
       }
@@ -41347,69 +41369,69 @@
           "input": "/Volumes/m4ssd/rust-econ-fleet/repos/amlgraph-rs/benchmarks/data/parity.csv",
           "dataset_mode": "transaction_graph",
           "runs": 1,
-          "cold_total_ms": 121.39829189982265,
-          "cold_load_ms": 4.513500025495887,
-          "cold_compute_ms": 116.44879099912941,
-          "median_ms": 116.44879099912941,
+          "cold_total_ms": 118.39858302846551,
+          "cold_load_ms": 4.54624998383224,
+          "cold_compute_ms": 113.3840000256896,
+          "median_ms": 113.3840000256896,
           "compute_runs_ms": [
-            116.44879099912941
+            113.3840000256896
           ],
-          "edges_per_sec": 85874.65712782506,
-          "peak_rss_mb": 164.625,
+          "edges_per_sec": 88195.86535784841,
+          "peak_rss_mb": 164.46875,
           "stage_timings": {
             "benford": {
-              "median_ms": 1.0837499285116792,
-              "min_ms": 1.0837499285116792,
-              "max_ms": 1.0837499285116792,
-              "mean_ms": 1.0837499285116792
+              "median_ms": 1.1401670053601265,
+              "min_ms": 1.1401670053601265,
+              "max_ms": 1.1401670053601265,
+              "mean_ms": 1.1401670053601265
             },
             "structuring": {
-              "median_ms": 0.11354091111570597,
-              "min_ms": 0.11354091111570597,
-              "max_ms": 0.11354091111570597,
-              "mean_ms": 0.11354091111570597
+              "median_ms": 0.12262491509318352,
+              "min_ms": 0.12262491509318352,
+              "max_ms": 0.12262491509318352,
+              "mean_ms": 0.12262491509318352
             },
             "motifs": {
-              "median_ms": 5.976749933324754,
-              "min_ms": 5.976749933324754,
-              "max_ms": 5.976749933324754,
-              "mean_ms": 5.976749933324754
+              "median_ms": 6.758917006663978,
+              "min_ms": 6.758917006663978,
+              "max_ms": 6.758917006663978,
+              "mean_ms": 6.758917006663978
             },
             "pagerank": {
-              "median_ms": 1.1851249728351831,
-              "min_ms": 1.1851249728351831,
-              "max_ms": 1.1851249728351831,
-              "mean_ms": 1.1851249728351831
+              "median_ms": 1.2506250059232116,
+              "min_ms": 1.2506250059232116,
+              "max_ms": 1.2506250059232116,
+              "mean_ms": 1.2506250059232116
             },
             "ppr": {
-              "median_ms": 0.8781249634921551,
-              "min_ms": 0.8781249634921551,
-              "max_ms": 0.8781249634921551,
-              "mean_ms": 0.8781249634921551
+              "median_ms": 0.9317079093307257,
+              "min_ms": 0.9317079093307257,
+              "max_ms": 0.9317079093307257,
+              "mean_ms": 0.9317079093307257
             },
             "features": {
-              "median_ms": 1.2289580190554261,
-              "min_ms": 1.2289580190554261,
-              "max_ms": 1.2289580190554261,
-              "mean_ms": 1.2289580190554261
+              "median_ms": 1.3119580689817667,
+              "min_ms": 1.3119580689817667,
+              "max_ms": 1.3119580689817667,
+              "mean_ms": 1.3119580689817667
             },
             "iforest_fit": {
-              "median_ms": 91.70783404260874,
-              "min_ms": 91.70783404260874,
-              "max_ms": 91.70783404260874,
-              "mean_ms": 91.70783404260874
+              "median_ms": 86.3675840664655,
+              "min_ms": 86.3675840664655,
+              "max_ms": 86.3675840664655,
+              "mean_ms": 86.3675840664655
             },
             "iforest_score": {
-              "median_ms": 14.025792013853788,
-              "min_ms": 14.025792013853788,
-              "max_ms": 14.025792013853788,
-              "mean_ms": 14.025792013853788
+              "median_ms": 15.236040926538408,
+              "min_ms": 15.236040926538408,
+              "max_ms": 15.236040926538408,
+              "mean_ms": 15.236040926538408
             },
             "total_compute": {
-              "median_ms": 116.44879099912941,
-              "min_ms": 116.44879099912941,
-              "max_ms": 116.44879099912941,
-              "mean_ms": 116.44879099912941
+              "median_ms": 113.3840000256896,
+              "min_ms": 113.3840000256896,
+              "max_ms": 113.3840000256896,
+              "mean_ms": 113.3840000256896
             }
           },
           "results": {
@@ -51050,71 +51072,71 @@
           "input": "/Volumes/m4ssd/rust-econ-fleet/repos/amlgraph-rs/benchmarks/data/scale.csv",
           "dataset_mode": "transaction_graph",
           "runs": 3,
-          "cold_total_ms": 2786.1319999210536,
-          "cold_load_ms": 854.0899999206886,
-          "cold_compute_ms": 1895.4293330898508,
-          "median_ms": 1946.421124972403,
+          "cold_total_ms": 2884.3075000913814,
+          "cold_load_ms": 887.5836250372231,
+          "cold_compute_ms": 1959.1663329629228,
+          "median_ms": 1996.817999985069,
           "compute_runs_ms": [
-            1895.4293330898508,
-            1965.251125046052,
-            1946.421124972403
+            1959.1663329629228,
+            2013.9429579721764,
+            1996.817999985069
           ],
-          "edges_per_sec": 513763.4333958322,
-          "peak_rss_mb": 1179.53125,
+          "edges_per_sec": 500796.7676610875,
+          "peak_rss_mb": 1179.578125,
           "stage_timings": {
             "benford": {
-              "median_ms": 79.50145797803998,
-              "min_ms": 76.13670895807445,
-              "max_ms": 82.5410420075059,
-              "mean_ms": 79.39306964787345
+              "median_ms": 82.85741705913097,
+              "min_ms": 79.13741597440094,
+              "max_ms": 82.88904197979718,
+              "mean_ms": 81.62795833777636
             },
             "structuring": {
-              "median_ms": 4.9258749932050705,
-              "min_ms": 4.903292050585151,
-              "max_ms": 5.217916099354625,
-              "mean_ms": 5.015694381048282
+              "median_ms": 5.175875034183264,
+              "min_ms": 5.138583946973085,
+              "max_ms": 5.253375042229891,
+              "mean_ms": 5.189278007795413
             },
             "motifs": {
-              "median_ms": 793.3828750392422,
-              "min_ms": 738.7552079744637,
-              "max_ms": 812.4252080451697,
-              "mean_ms": 781.5210970196252
+              "median_ms": 812.1062919963151,
+              "min_ms": 754.4976670760661,
+              "max_ms": 836.095624952577,
+              "mean_ms": 800.8998613416528
             },
             "pagerank": {
-              "median_ms": 65.60158310458064,
-              "min_ms": 64.59362502209842,
-              "max_ms": 65.87691593449563,
-              "mean_ms": 65.35737468705823
+              "median_ms": 67.42295797448605,
+              "min_ms": 67.37712491303682,
+              "max_ms": 68.26750002801418,
+              "mean_ms": 67.68919430517902
             },
             "ppr": {
-              "median_ms": 51.081417012028396,
-              "min_ms": 50.596749992109835,
-              "max_ms": 51.55562493018806,
-              "mean_ms": 51.07793064477543
+              "median_ms": 52.605084027163684,
+              "min_ms": 52.42120800539851,
+              "max_ms": 53.10695804655552,
+              "mean_ms": 52.7110833597059
             },
             "features": {
-              "median_ms": 338.51391705684364,
-              "min_ms": 332.5100829824805,
-              "max_ms": 345.3848749632016,
-              "mean_ms": 338.80295833417523
+              "median_ms": 343.51662499830127,
+              "min_ms": 335.7639169553295,
+              "max_ms": 356.81462509091944,
+              "mean_ms": 345.3650556815167
             },
             "iforest_fit": {
-              "median_ms": 126.04075006674975,
-              "min_ms": 125.83875004202127,
-              "max_ms": 129.22312505543232,
-              "mean_ms": 127.03420838806778
+              "median_ms": 130.18600002396852,
+              "min_ms": 126.421874971129,
+              "max_ms": 131.51516602374613,
+              "mean_ms": 129.37434700628123
             },
             "iforest_score": {
-              "median_ms": 483.2298340043053,
-              "min_ms": 472.8522499790415,
-              "max_ms": 484.4232089817524,
-              "mean_ms": 480.1684309883664
+              "median_ms": 499.1424169857055,
+              "min_ms": 498.99033294059336,
+              "max_ms": 500.08091691415757,
+              "mean_ms": 499.40455561348546
             },
             "total_compute": {
-              "median_ms": 1946.421124972403,
-              "min_ms": 1895.4293330898508,
-              "max_ms": 1965.251125046052,
-              "mean_ms": 1935.7005277027686
+              "median_ms": 1996.817999985069,
+              "min_ms": 1959.1663329629228,
+              "max_ms": 2013.9429579721764,
+              "mean_ms": 1989.9757636400561
             }
           },
           "results": {
@@ -51914,71 +51936,71 @@
           "input": "/Volumes/m4ssd/rust-econ-fleet/real_data/cms_open_payments_real.csv",
           "dataset_mode": "cms_open_payments",
           "runs": 3,
-          "cold_total_ms": 201.80145895574242,
-          "cold_load_ms": 94.5499159861356,
-          "cold_compute_ms": 106.73224995844066,
-          "median_ms": 94.40637496300042,
+          "cold_total_ms": 207.9270409885794,
+          "cold_load_ms": 98.88474992476404,
+          "cold_compute_ms": 108.49879193119705,
+          "median_ms": 108.39633399154991,
           "compute_runs_ms": [
-            106.73224995844066,
-            92.46379195246845,
-            94.40637496300042
+            108.49879193119705,
+            105.64212501049042,
+            108.39633399154991
           ],
-          "edges_per_sec": 211850.1002484034,
-          "peak_rss_mb": 1179.53125,
+          "edges_per_sec": 184508.08494648084,
+          "peak_rss_mb": 1179.578125,
           "stage_timings": {
             "benford": {
-              "median_ms": 3.146209055557847,
-              "min_ms": 3.137833089567721,
-              "max_ms": 3.2168750185519457,
-              "mean_ms": 3.1669723878925047
+              "median_ms": 3.254540963098407,
+              "min_ms": 3.1873330008238554,
+              "max_ms": 3.26158304233104,
+              "mean_ms": 3.2344856687511006
             },
             "structuring": {
-              "median_ms": 0.44170801993459463,
-              "min_ms": 0.4417079035192728,
-              "max_ms": 0.44816697482019663,
-              "mean_ms": 0.44386096609135467
+              "median_ms": 0.46500004827976227,
+              "min_ms": 0.4550419980660081,
+              "max_ms": 0.4682089202105999,
+              "mean_ms": 0.46275032218545675
             },
             "motifs": {
-              "median_ms": 6.010040990076959,
-              "min_ms": 5.953124957159162,
-              "max_ms": 7.766125025227666,
-              "mean_ms": 6.576430324154596
+              "median_ms": 6.185665959492326,
+              "min_ms": 6.116083939559758,
+              "max_ms": 8.153500035405159,
+              "mean_ms": 6.818416644819081
             },
             "pagerank": {
-              "median_ms": 0.6635410245507956,
-              "min_ms": 0.6385840242728591,
-              "max_ms": 0.6702080136165023,
-              "mean_ms": 0.657444354146719
+              "median_ms": 0.6868330528959632,
+              "min_ms": 0.6639170460402966,
+              "max_ms": 0.6939590675756335,
+              "mean_ms": 0.681569722170631
             },
             "ppr": {
-              "median_ms": 1.5214160084724426,
-              "min_ms": 1.5204999363049865,
-              "max_ms": 1.548792002722621,
-              "mean_ms": 1.5302359825000167
+              "median_ms": 1.5572499250993133,
+              "min_ms": 1.554541988298297,
+              "max_ms": 1.621166942641139,
+              "mean_ms": 1.5776529520129163
             },
             "features": {
-              "median_ms": 0.5521669518202543,
-              "min_ms": 0.54508401080966,
-              "max_ms": 0.566125032491982,
-              "mean_ms": 0.5544586650406321
+              "median_ms": 0.5732499994337559,
+              "min_ms": 0.5710419500246644,
+              "max_ms": 0.5833340110257268,
+              "mean_ms": 0.5758753201613823
             },
             "iforest_fit": {
-              "median_ms": 68.9092919928953,
-              "min_ms": 68.74583300668746,
-              "max_ms": 83.11412495095283,
-              "mean_ms": 73.58974998351187
+              "median_ms": 81.99312491342425,
+              "min_ms": 81.37391693890095,
+              "max_ms": 84.00691696442664,
+              "mean_ms": 82.45798627225061
             },
             "iforest_score": {
-              "median_ms": 11.228166986256838,
-              "min_ms": 11.008333996869624,
-              "max_ms": 11.271208059042692,
-              "mean_ms": 11.169236347389718
+              "median_ms": 11.533790966495872,
+              "min_ms": 11.466291034594178,
+              "max_ms": 11.575708049349487,
+              "mean_ms": 11.525263350146512
             },
             "total_compute": {
-              "median_ms": 94.40637496300042,
-              "min_ms": 92.46379195246845,
-              "max_ms": 106.73224995844066,
-              "mean_ms": 97.86747229130317
+              "median_ms": 108.39633399154991,
+              "min_ms": 105.64212501049042,
+              "max_ms": 108.49879193119705,
+              "mean_ms": 107.51241697774579
             }
           },
           "results": {
@@ -60162,40 +60184,40 @@
           "dataset_mode": "fdic_call_reports",
           "benford_column": "total_assets",
           "runs": 3,
-          "cold_total_ms": 158.28099998179823,
-          "cold_load_ms": 6.425667088478804,
-          "cold_compute_ms": 150.77612397726625,
-          "median_ms": 144.9355831136927,
+          "cold_total_ms": 169.38404203392565,
+          "cold_load_ms": 6.617582985199988,
+          "cold_compute_ms": 161.60987399052829,
+          "median_ms": 159.570665913634,
           "compute_runs_ms": [
-            150.77612397726625,
-            144.9355831136927,
-            141.92983286920935
+            161.60987399052829,
+            144.95545800309628,
+            159.570665913634
           ],
-          "peak_rss_mb": 1179.53125,
+          "peak_rss_mb": 1179.578125,
           "stage_timings": {
             "benford": {
-              "median_ms": 1.5514579135924578,
-              "min_ms": 1.520583056844771,
-              "max_ms": 1.5666249673813581,
-              "mean_ms": 1.5462219792728622
+              "median_ms": 1.604874967597425,
+              "min_ms": 1.567042083479464,
+              "max_ms": 1.607166021130979,
+              "mean_ms": 1.593027690735956
             },
             "iforest_fit": {
-              "median_ms": 98.67537498939782,
-              "min_ms": 95.61566694173962,
-              "max_ms": 105.41608300991356,
-              "mean_ms": 99.90237498035033
+              "median_ms": 112.28620796464384,
+              "min_ms": 97.92662493418902,
+              "max_ms": 114.71066600643098,
+              "mean_ms": 108.30783296842128
             },
             "iforest_score": {
-              "median_ms": 44.739625067450106,
-              "min_ms": 43.80858305376023,
-              "max_ms": 44.74754096008837,
-              "mean_ms": 44.4319163604329
+              "median_ms": 45.4617909854278,
+              "min_ms": 45.29433301649988,
+              "max_ms": 45.67729192785919,
+              "mean_ms": 45.477805309928954
             },
             "total_compute": {
-              "median_ms": 144.9355831136927,
-              "min_ms": 141.92983286920935,
-              "max_ms": 150.77612397726625,
-              "mean_ms": 145.8805133200561
+              "median_ms": 159.570665913634,
+              "min_ms": 144.95545800309628,
+              "max_ms": 161.60987399052829,
+              "mean_ms": 155.3786659690862
             }
           },
           "results": {
@@ -61439,7 +61461,8 @@
             }
           }
         }
-      }
+      },
+      "scale_ms_median": 1996.817999985069
     },
     "rust_ms5": {
       "command": "bench",
@@ -61448,70 +61471,77 @@
       "runs": 3,
       "warmup": 0,
       "threads_effective": 18,
-      "cold_total_ms": 221.146708,
-      "cold_load_ms": 114.052833,
-      "cold_compute_ms": 107.089959,
-      "median_ms": 102.142083,
+      "cold_total_ms": 208.16241699999998,
+      "cold_load_ms": 143.18004200000001,
+      "cold_compute_ms": 64.976416,
+      "median_ms": 64.315625,
+      "scale_ms_median": 64.315625,
+      "threads_scaling": {
+        "threads_1_ms": 358.548542,
+        "threads_n": 18,
+        "threads_n_ms": 64.315625,
+        "speedup_x": 5.574827920897916
+      },
       "warm_compute_runs_ms": [
-        107.089959,
-        102.142083,
-        100.273375
+        64.976416,
+        63.83195799999999,
+        64.315625
       ],
-      "edges_per_sec": 9790283.990977548,
+      "edges_per_sec": 15548321.267188182,
       "stage_timings": {
         "total_compute": {
-          "median_ms": 102.142083,
-          "min_ms": 100.273375,
-          "max_ms": 107.089959,
-          "mean_ms": 103.16847233333333
+          "median_ms": 64.315625,
+          "min_ms": 63.83195799999999,
+          "max_ms": 64.976416,
+          "mean_ms": 64.37466633333332
         },
         "benford": {
-          "median_ms": 1.504416,
-          "min_ms": 1.48275,
-          "max_ms": 1.532,
-          "mean_ms": 1.5063886666666668
+          "median_ms": 1.550833,
+          "min_ms": 1.5499159999999998,
+          "max_ms": 1.5585,
+          "mean_ms": 1.553083
         },
         "structuring": {
-          "median_ms": 0.9678329999999999,
-          "min_ms": 0.909709,
-          "max_ms": 0.973167,
-          "mean_ms": 0.9502363333333333
+          "median_ms": 1.150583,
+          "min_ms": 1.138625,
+          "max_ms": 1.2778749999999999,
+          "mean_ms": 1.1890276666666668
         },
         "motifs": {
-          "median_ms": 24.694041,
-          "min_ms": 24.536834,
-          "max_ms": 25.770042,
-          "mean_ms": 25.000305666666666
+          "median_ms": 12.02075,
+          "min_ms": 12.006209,
+          "max_ms": 12.089374999999999,
+          "mean_ms": 12.038777999999999
         },
         "pagerank": {
-          "median_ms": 24.468958999999998,
-          "min_ms": 22.433,
-          "max_ms": 26.467584,
-          "mean_ms": 24.45651433333333
+          "median_ms": 16.285666,
+          "min_ms": 15.611666999999999,
+          "max_ms": 16.483667,
+          "mean_ms": 16.127
         },
         "ppr": {
-          "median_ms": 22.898875,
-          "min_ms": 22.374416,
-          "max_ms": 24.355958,
-          "mean_ms": 23.209749666666667
+          "median_ms": 13.227333000000002,
+          "min_ms": 13.153333,
+          "max_ms": 13.256958,
+          "mean_ms": 13.212541333333334
         },
         "features": {
-          "median_ms": 1.808125,
-          "min_ms": 1.792334,
-          "max_ms": 1.914458,
-          "mean_ms": 1.8383056666666668
+          "median_ms": 2.527916,
+          "min_ms": 2.4723330000000003,
+          "max_ms": 2.578125,
+          "mean_ms": 2.5261246666666666
         },
         "iforest_fit": {
-          "median_ms": 0.742333,
-          "min_ms": 0.728917,
-          "max_ms": 0.756917,
-          "mean_ms": 0.7427223333333334
+          "median_ms": 1.093125,
+          "min_ms": 1.009333,
+          "max_ms": 1.180417,
+          "mean_ms": 1.0942916666666667
         },
         "iforest_score": {
-          "median_ms": 25.396792,
-          "min_ms": 25.243042,
-          "max_ms": 25.750083,
-          "mean_ms": 25.463305666666667
+          "median_ms": 16.613542,
+          "min_ms": 16.404666,
+          "max_ms": 16.881083,
+          "mean_ms": 16.633096999999996
         }
       },
       "key_estimates": {
@@ -61533,7 +61563,7 @@
         "cycles_truncated": false,
         "layering_chains_detected": 14,
         "pagerank_iterations": 46,
-        "pagerank_residual_l1": 5.748772201073023e-13,
+        "pagerank_residual_l1": 5.748763529573225e-13,
         "ppr_iterations": 55,
         "iforest_flagged_count": 1198
       }

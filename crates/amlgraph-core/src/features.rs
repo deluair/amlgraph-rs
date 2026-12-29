@@ -356,12 +356,20 @@ fn fill_feature_rows(
             k
         };
 
-        let mut out_stats = WelfordStats::new();
-        for &eid in out_eids {
-            out_stats.push_finite(all_amounts[eid]);
-        }
-        let mean_out = out_stats.mean().unwrap_or(0.0);
-        let std_out = out_stats.std_sample().unwrap_or(0.0);
+        let (mean_out, std_out) = if d_out == 0 {
+            (0.0, 0.0)
+        } else if d_out == 1 {
+            (all_amounts[out_eids[0]], 0.0)
+        } else {
+            let mut out_stats = WelfordStats::new();
+            for &eid in out_eids {
+                out_stats.push_finite(all_amounts[eid]);
+            }
+            (
+                out_stats.mean().unwrap_or(0.0),
+                out_stats.std_sample().unwrap_or(0.0),
+            )
+        };
 
         let mean_in = if d_in > 0 { s_in / (d_in as f64) } else { 0.0 };
 
