@@ -7,4 +7,8 @@ authors.workspace = true
 repository.workspace = true
 description = "Pure base Rust core engine for bank payment graph analytics, structuring motifs, Personalized PageRank, Benford forensics, and Isolation Forest"
 
+[[example]]
+name = "phd_replication"
+path = "../../examples/phd_replication.rs"
+
 [dependencies]
